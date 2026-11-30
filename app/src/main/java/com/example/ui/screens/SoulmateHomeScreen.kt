@@ -598,10 +598,9 @@ private fun DashboardTabHost(
     onSignOutClick: () -> Unit,
     onViewUserProfile: (String) -> Unit,
     onSearchUsersClick: () -> Unit,
-    observeFriends: (String) -> Flow<List<UserProfile>>,
-    observeIncomingFriendRequests: (String) -> Flow<List<UserProfile>>,
-    onAcceptFriendRequest: (String) -> Unit,
-    onRejectFriendRequest: (String) -> Unit,
+    observeFollowers: (String) -> Flow<List<UserProfile>>,
+    observeFollowersCount: (String) -> Flow<Int>,
+    observeFollowingCount: (String) -> Flow<Int>,
 ) {
     when (activeTab) {
         DashboardTab.CHAT -> {
