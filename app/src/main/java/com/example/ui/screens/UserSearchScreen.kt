@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -393,10 +394,13 @@ private fun UserSearchResultRow(
                 OutlinedButton(
                     onClick = onViewClick,
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, HotPinkAccent),
+                    border = BorderStroke(1.2.dp, HotPinkAccent),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = HotPinkAccent),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .defaultMinSize(minWidth = 92.dp)
+                        .testTag("search_view_btn_${user.userId}"),
                 ) {
                     Text("View", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -404,16 +408,27 @@ private fun UserSearchResultRow(
             FriendshipStatus.REQUEST_SENT -> {
                 Button(
                     onClick = onCancelRequestClick,
+                    enabled = !isLoadingAction,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF25252F),
-                        contentColor = Color(0xFFC0C0C8),
+                        containerColor = Color(0xFF22222B),
+                        contentColor = Color.White,
+                        disabledContainerColor = Color(0xFF22222B),
+                        disabledContentColor = Color.White,
                     ),
+                    border = BorderStroke(1.dp, Color(0xFF383848)),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .defaultMinSize(minWidth = 92.dp)
+                        .testTag("search_cancel_btn_${user.userId}"),
                 ) {
                     if (isLoadingAction) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp),
+                        )
                     } else {
                         Text("Cancel", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -426,7 +441,10 @@ private fun UserSearchResultRow(
                     border = BorderStroke(1.dp, HotPinkAccent),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = HotPinkAccent),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .defaultMinSize(minWidth = 92.dp)
+                        .testTag("search_review_btn_${user.userId}"),
                 ) {
                     Text("Review", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -434,19 +452,33 @@ private fun UserSearchResultRow(
             FriendshipStatus.NONE -> {
                 Button(
                     onClick = onAddFriendClick,
+                    enabled = !isLoadingAction,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = HotPinkAccent,
                         contentColor = Color.White,
+                        disabledContainerColor = HotPinkAccent.copy(alpha = 0.8f),
+                        disabledContentColor = Color.White,
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .defaultMinSize(minWidth = 92.dp)
+                        .testTag("search_add_friend_btn_${user.userId}"),
                 ) {
                     if (isLoadingAction) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp),
+                        )
                     } else {
-                        Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            Icons.Rounded.PersonAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text("Add Friend", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }

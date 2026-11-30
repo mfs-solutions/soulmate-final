@@ -1206,22 +1206,30 @@ class SoulmateRepository(
         } else {
             val snapshot = db.collection("users")
                 .whereEqualTo("profileCompleted", true)
-                .limit(100)
+                .limit(500)
                 .get()
                 .await()
-            val list = snapshot.toObjects(UserProfile::class.java).filter { user ->
-                user.userId.isNotBlank() && user.userId != uid && (
-                    user.name.lowercase(Locale.ROOT).contains(trimmed) ||
-                    user.username.lowercase(Locale.ROOT).contains(trimmed) ||
-                    user.usernameNormalized.contains(trimmed)
-                )
-            }.sortedWith(
-                compareByDescending<UserProfile> {
-                    it.username.equals(trimmed, ignoreCase = true) || it.name.equals(trimmed, ignoreCase = true)
-                }.thenByDescending {
-                    it.username.startsWith(trimmed, ignoreCase = true) || it.name.startsWith(trimmed, ignoreCase = true)
+            val list = snapshot.toObjects(UserProfile::class.java).mapNotNull { user ->
+                if (user.userId.isBlank() || user.userId == uid) return@mapNotNull null
+                val nameLower = user.name.lowercase(Locale.ROOT)
+                val usernameLower = user.username.lowercase(Locale.ROOT)
+                val normLower = user.usernameNormalized.lowercase(Locale.ROOT)
+                val score = when {
+                    usernameLower == trimmed || nameLower == trimmed || normLower == trimmed -> 50
+                    usernameLower.startsWith(trimmed) || normLower.startsWith(trimmed) -> 40
+                    nameLower.startsWith(trimmed) -> 35
+                    nameLower.split(Regex("\\s+")).any { it.startsWith(trimmed) } -> 30
+                    usernameLower.contains(trimmed) || normLower.contains(trimmed) -> 20
+                    nameLower.contains(trimmed) -> 15
+                    else -> 0
                 }
-            )
+                if (score > 0) user to score else null
+            }.sortedWith(
+                compareByDescending<Pair<UserProfile, Int>> { it.second }
+                    .thenBy { it.first.name.lowercase(Locale.ROOT) }
+                    .thenBy { it.first.username.lowercase(Locale.ROOT) }
+            ).map { it.first }
+
             Result.success(list)
         }
     } catch (e: Exception) {
