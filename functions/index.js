@@ -36,7 +36,7 @@ const DEFAULT_DATABASE_ID =
   "ai-studio-android-soulmate-d6016722-e8ba-4fb7-bb2e-03d4642ca560";
 
 const otpHmacSecret = defineSecret("OTP_HMAC_SECRET");
-const firebaseWebApiKey = defineSecret("FIREBASE_WEB_API_KEY");
+const firebaseWebApiKey = defineSecret("IDENTITY_TOOLKIT_API_KEY");
 const smtpUser = defineSecret("SMTP_USER");
 const smtpPass = defineSecret("SMTP_PASS");
 const smtpHost = defineString("SMTP_HOST", { default: "" });
@@ -91,6 +91,8 @@ async function sendOtpEmail({ toEmail, recipientName, otp, purpose }) {
     host,
     port,
     secure,
+    // Port 587 uses STARTTLS, so require the TLS upgrade when implicit TLS is off.
+    requireTLS: !secure,
     auth: { user, pass },
   });
 
@@ -686,7 +688,7 @@ exports.loginWithIdentifier = onCall(CALL_OPTIONS, async (request) => {
     throw new HttpsError("invalid-argument", "Email or username and password are required.");
   }
 
-  const apiKey = process.env.FIREBASE_WEB_API_KEY || firebaseWebApiKey.value();
+  const apiKey = process.env.IDENTITY_TOOLKIT_API_KEY || firebaseWebApiKey.value();
   if (!apiKey) {
     throw new HttpsError(
       "failed-precondition",
