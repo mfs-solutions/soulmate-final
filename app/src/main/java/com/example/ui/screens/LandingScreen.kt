@@ -222,31 +222,14 @@ private fun LandingBrandHero(
     Column(
         horizontalAlignment = alignment,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Image(
+            painter = painterResource(id = R.drawable.img_soulmate_logo),
+            contentDescription = stringResource(id = R.string.cd_soulmate_logo),
+            contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(128.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .border(
-                    width = 1.5.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
-                        ),
-                    ),
-                    shape = RoundedCornerShape(32.dp),
-                ),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_soulmate_logo),
-                contentDescription = stringResource(id = R.string.cd_soulmate_logo),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("landing_logo"),
-            )
-        }
+                .testTag("landing_logo"),
+        )
 
         Spacer(modifier = Modifier.height(18.dp))
 

@@ -127,22 +127,11 @@ fun SplashScreen(
                     Image(
                         painter = painterResource(id = R.drawable.img_soulmate_logo),
                         contentDescription = stringResource(id = R.string.cd_soulmate_logo),
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .size(logoSize)
                             .scale(logoScale.value)
                             .alpha(logoAlpha.value)
-                            .clip(RoundedCornerShape(36.dp))
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        primaryColor.copy(alpha = 0.45f),
-                                        secondaryColor.copy(alpha = 0.28f),
-                                    ),
-                                ),
-                                shape = RoundedCornerShape(36.dp),
-                            )
                             .testTag("splash_logo"),
                     )
                 }
