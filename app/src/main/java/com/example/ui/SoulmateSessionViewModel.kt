@@ -1,5 +1,8 @@
 package com.example.ui
 
+import kotlinx.coroutines.flow.Flow
+import com.example.data.FriendshipStatus
+
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -1005,6 +1008,42 @@ class SoulmateSessionViewModel(
                     }
                 },
             )
+        }
+    }
+
+    fun observeUserProfile(targetUserId: String): Flow<UserProfile?> = repository.observeUserProfile(targetUserId)
+    fun observeFriendshipStatus(currentUid: String, targetUid: String): Flow<FriendshipStatus> = repository.observeFriendshipStatus(currentUid, targetUid)
+    fun observeFriendCount(targetUid: String): Flow<Int> = repository.observeFriendCount(targetUid)
+
+    fun sendFriendRequest(targetUid: String) {
+        viewModelScope.launch {
+            repository.sendFriendRequest(targetUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not send friend request.")
+            }
+        }
+    }
+
+    fun cancelFriendRequest(targetUid: String) {
+        viewModelScope.launch {
+            repository.cancelFriendRequest(targetUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not cancel friend request.")
+            }
+        }
+    }
+
+    fun acceptFriendRequest(senderUid: String) {
+        viewModelScope.launch {
+            repository.acceptFriendRequest(senderUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not accept friend request.")
+            }
+        }
+    }
+
+    fun unfriendUser(targetUid: String) {
+        viewModelScope.launch {
+            repository.unfriendUser(targetUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not unfriend user.")
+            }
         }
     }
 

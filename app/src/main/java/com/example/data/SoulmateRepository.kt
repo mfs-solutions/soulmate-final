@@ -1031,6 +1031,164 @@ class SoulmateRepository(
         }
     }
 
+    fun observeUserProfile(targetUserId: String): Flow<UserProfile?> = callbackFlow {
+        if (targetUserId.isBlank()) {
+            trySend(null)
+            close()
+            return@callbackFlow
+        }
+        val listener = db.collection("users").document(targetUserId)
+            .addSnapshotListener { snapshot, _ ->
+                val profile = snapshot?.toObject(UserProfile::class.java)
+                trySend(profile)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    fun observeFriendshipStatus(currentUid: String, targetUid: String): Flow<FriendshipStatus> = callbackFlow {
+        if (currentUid.isBlank() || targetUid.isBlank() || currentUid == targetUid) {
+            trySend(FriendshipStatus.NONE)
+            close()
+            return@callbackFlow
+        }
+        val friendDocRef = db.collection("users").document(currentUid).collection("friends").document(targetUid)
+        val sentReqId = "${currentUid}_${targetUid}"
+        val receivedReqId = "${targetUid}_${currentUid}"
+        val sentReqRef = db.collection("friend_requests").document(sentReqId)
+        val receivedReqRef = db.collection("friend_requests").document(receivedReqId)
+
+        var isFriend = false
+        var sentPending = false
+        var receivedPending = false
+
+        fun update() {
+            val status = when {
+                isFriend -> FriendshipStatus.FRIENDS
+                sentPending -> FriendshipStatus.REQUEST_SENT
+                receivedPending -> FriendshipStatus.REQUEST_RECEIVED
+                else -> FriendshipStatus.NONE
+            }
+            trySend(status)
+        }
+
+        val reg1 = friendDocRef.addSnapshotListener { snap, _ ->
+            isFriend = snap?.exists() == true
+            update()
+        }
+        val reg2 = sentReqRef.addSnapshotListener { snap, _ ->
+            sentPending = snap?.exists() == true && snap.getString("status") == "pending"
+            update()
+        }
+        val reg3 = receivedReqRef.addSnapshotListener { snap, _ ->
+            receivedPending = snap?.exists() == true && snap.getString("status") == "pending"
+            update()
+        }
+
+        awaitClose {
+            reg1.remove()
+            reg2.remove()
+            reg3.remove()
+        }
+    }
+
+    fun observeFriendCount(targetUid: String): Flow<Int> = callbackFlow {
+        if (targetUid.isBlank()) {
+            trySend(0)
+            close()
+            return@callbackFlow
+        }
+        val listener = db.collection("users").document(targetUid)
+            .addSnapshotListener { snapshot, _ ->
+                val count = snapshot?.getLong("friendCount")?.toInt() ?: 0
+                trySend(count)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun sendFriendRequest(targetUid: String): Result<Unit> = try {
+        val uid = requireUserId()
+        require(uid != targetUid) { "Cannot send friend request to yourself." }
+        val reqId = "${uid}_${targetUid}"
+        val reqRef = db.collection("friend_requests").document(reqId)
+        val payload = mapOf(
+            "senderUid" to uid,
+            "receiverUid" to targetUid,
+            "status" to "pending",
+            "createdAt" to FieldValue.serverTimestamp(),
+        )
+        reqRef.set(payload).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun cancelFriendRequest(targetUid: String): Result<Unit> = try {
+        val uid = requireUserId()
+        val reqId = "${uid}_${targetUid}"
+        db.collection("friend_requests").document(reqId).delete().await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun acceptFriendRequest(senderUid: String): Result<Unit> = try {
+        val uid = requireUserId()
+        val reqId = "${senderUid}_${uid}"
+        val reqRef = db.collection("friend_requests").document(reqId)
+        db.runTransaction { transaction ->
+            val reqSnap = transaction.get(reqRef)
+            if (reqSnap.exists()) {
+                transaction.update(reqRef, "status", "accepted")
+            }
+            val user1FriendRef = db.collection("users").document(uid).collection("friends").document(senderUid)
+            val user2FriendRef = db.collection("users").document(senderUid).collection("friends").document(uid)
+            transaction.set(user1FriendRef, mapOf("friendUid" to senderUid, "createdAt" to FieldValue.serverTimestamp()))
+            transaction.set(user2FriendRef, mapOf("friendUid" to uid, "createdAt" to FieldValue.serverTimestamp()))
+
+            val user1Ref = db.collection("users").document(uid)
+            val user2Ref = db.collection("users").document(senderUid)
+            val user1Snap = transaction.get(user1Ref)
+            val user2Snap = transaction.get(user2Ref)
+            val c1 = user1Snap.getLong("friendCount")?.toInt() ?: 0
+            val c2 = user2Snap.getLong("friendCount")?.toInt() ?: 0
+            transaction.update(user1Ref, "friendCount", c1 + 1)
+            transaction.update(user2Ref, "friendCount", c2 + 1)
+        }.await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun unfriendUser(targetUid: String): Result<Unit> = try {
+        val uid = requireUserId()
+        db.runTransaction { transaction ->
+            val user1FriendRef = db.collection("users").document(uid).collection("friends").document(targetUid)
+            val user2FriendRef = db.collection("users").document(targetUid).collection("friends").document(uid)
+            val f1 = transaction.get(user1FriendRef)
+            if (f1.exists()) {
+                transaction.delete(user1FriendRef)
+                transaction.delete(user2FriendRef)
+
+                val user1Ref = db.collection("users").document(uid)
+                val user2Ref = db.collection("users").document(targetUid)
+                val user1Snap = transaction.get(user1Ref)
+                val user2Snap = transaction.get(user2Ref)
+                val c1 = (user1Snap.getLong("friendCount")?.toInt() ?: 1) - 1
+                val c2 = (user2Snap.getLong("friendCount")?.toInt() ?: 1) - 1
+                transaction.update(user1Ref, "friendCount", c1.coerceAtLeast(0))
+                transaction.update(user2Ref, "friendCount", c2.coerceAtLeast(0))
+            }
+
+            val req1 = db.collection("friend_requests").document("${uid}_${targetUid}")
+            val req2 = db.collection("friend_requests").document("${targetUid}_${uid}")
+            transaction.delete(req1)
+            transaction.delete(req2)
+        }.await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     private companion object {
         const val FUNCTIONS_REGION = "us-central1"
         val USERNAME_LOWER_REGEX = Regex("^[a-z0-9_]{5,40}$")

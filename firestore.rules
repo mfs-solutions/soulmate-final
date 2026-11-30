@@ -134,7 +134,7 @@ service cloud.firestore {
     // Owner-only private user profile.
     // Profile creation is strictly server-side (Cloud Function `completeSignup`) so clients cannot bypass OTP/age/username checks.
     match /users/{userId} {
-      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow get, list: if isSignedIn();
 
       allow create: if false;
 
@@ -151,7 +151,7 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        (!('lastLoginAt' in existing()) || incoming().lastLoginAt == existing().lastLoginAt) &&
                        isValidUserProfileUpdate(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'bio', 'gender', 'photoUrl', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'bio', 'gender', 'photoUrl', 'friendCount', 'updatedAt']);
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
 
@@ -159,6 +159,16 @@ service cloud.firestore {
         allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
         allow create, update, delete: if false;
       }
+    }
+      match /friends/{friendUid} {
+        allow get, list: if isSignedIn() && isValidId(userId);
+        allow create, update, delete: if isSignedIn() && (request.auth.uid == userId || request.auth.uid == friendUid);
+      }
+    }
+
+    match /friend_requests/{requestId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isSignedIn();
     }
 
     // Authenticated handle lookup for starting direct chats (NO PII stored; list blocked; creation server-only)
