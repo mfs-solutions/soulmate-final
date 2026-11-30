@@ -1,0 +1,240 @@
+<resources>
+    <string name="app_name">Soulmate</string>
+    <string name="cd_soulmate_logo">Soulmate app logo</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+    <string name="splash_tagline">Conversations that feel close</string>
+
+    <string name="landing_welcome_title">Meet your space for real conversations.</string>
+    <string name="landing_cta_get_started">Get Started</string>
+    <string name="landing_cta_existing_account">I already have an account</string>
+    <string name="landing_legal_note">By continuing, you agree to Soulmate\'s Terms &amp; Privacy Promise.</string>
+
+    <!-- Signup -->
+    <string name="signup_title">Create your account</string>
+    <string name="signup_subtitle">Start with your name, email, and a strong password.</string>
+    <string name="field_name_label">Full Name</string>
+    <string name="field_name_placeholder">Enter your full name</string>
+    <string name="field_email_label">Email Address</string>
+    <string name="field_email_placeholder">you@example.com</string>
+    <string name="field_password_label">Password</string>
+    <string name="field_password_placeholder">At least 8 characters</string>
+    <string name="field_password_hint">Use 8+ characters with uppercase, lowercase, and a number.</string>
+    <string name="action_next">Next</string>
+    <string name="action_already_have_account">I already have an account</string>
+
+    <!-- OTP Verification -->
+    <string name="otp_signup_title">Verify your email</string>
+    <string name="otp_forgot_title">Verify your account</string>
+    <string name="otp_subtitle_format">Enter the 6-digit verification code sent to %1$s</string>
+    <string name="otp_resend_timer_format">Resend OTP in %1$02ds</string>
+    <string name="otp_resend_action">Resend OTP</string>
+    <string name="otp_edit_email">Edit Email ID</string>
+    <string name="otp_verify_button">Verify</string>
+    <string name="otp_verify_account_button">Verify My Account</string>
+
+    <!-- Signup Details -->
+    <string name="details_title">Tell us about you</string>
+    <string name="details_subtitle">Complete your profile details to personalize Soulmate.</string>
+    <string name="field_gender_label">Gender</string>
+    <string name="field_gender_placeholder">Select your gender</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_transmen">Transmen</string>
+    <string name="gender_transwomen">Transwomen</string>
+    <string name="gender_prefer_not_to_say">I don\'t want to say</string>
+    <string name="field_dob_label">Date of Birth</string>
+    <string name="field_dob_placeholder">DD/MM/YYYY</string>
+    <string name="field_dob_hint">Format: DD/MM/YYYY • You must be 18 or older.</string>
+
+    <!-- Username -->
+    <string name="username_title">Choose a username</string>
+    <string name="username_subtitle">Pick a unique handle so friends can find you on Soulmate.</string>
+    <string name="field_username_label">Username</string>
+    <string name="field_username_placeholder">e.g. alex_morgan</string>
+    <string name="field_username_hint">5–40 characters. Letters, numbers, and _ only. Spaces convert to _.</string>
+    <string name="error_username_taken">Username already used. Create another one.</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Sign in with your email or username and password.</string>
+    <string name="field_identifier_label">Email or Username</string>
+    <string name="field_identifier_placeholder">Email or username</string>
+    <string name="action_forgot_password">Forgot Password?</string>
+    <string name="action_login">Login</string>
+    <string name="action_create_account">Create Account</string>
+
+    <!-- Forgot Password -->
+    <string name="forgot_title">Forgot password?</string>
+    <string name="forgot_subtitle">Enter your email or username and we\'ll send a 6-digit verification code.</string>
+    <string name="action_back_to_login">Back to Login</string>
+
+    <!-- New Password -->
+    <string name="new_password_title">Create new password</string>
+    <string name="new_password_subtitle">Choose a fresh, strong password for your Soulmate account.</string>
+    <string name="field_new_password_label">New Password</string>
+    <string name="field_confirm_password_label">Confirm Password</string>
+    <string name="action_reset_password">Reset Password</string>
+
+    <!-- Status Overlays -->
+    <string name="status_continue">Continue</string>
+    <string name="status_try_again">Try Again</string>
+    <string name="status_dismiss">Dismiss</string>
+    <string name="loading_sending_otp">Sending verification code…</string>
+    <string name="loading_verifying_otp">Verifying your code…</string>
+    <string name="loading_resending_otp">Resending verification code…</string>
+    <string name="loading_checking_username">Checking username availability…</string>
+    <string name="loading_creating_account">Creating your Soulmate account…</string>
+    <string name="loading_signing_in">Signing you in…</string>
+    <string name="loading_checking_account">Checking account with server…</string>
+    <string name="loading_updating_password">Updating your password…</string>
+
+    <!-- Dashboard & Chat -->
+    <string name="dashboard_title">Soulmate Chats</string>
+    <string name="dashboard_sign_out">Sign Out</string>
+    <string name="cd_profile">Profile</string>
+    <string name="cd_new_chat">New conversation</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_delete_message">Delete message</string>
+    <string name="chat_select_prompt">Select a conversation to start messaging.</string>
+    <string name="chats_empty_heading">No conversations yet</string>
+    <string name="chats_empty_body">Tap the button below to start a direct chat by @username or create a channel.</string>
+    <string name="dialog_new_chat_title">New Direct Chat</string>
+    <string name="dialog_new_channel_title">New Channel</string>
+    <string name="dialog_tab_direct">Direct</string>
+    <string name="dialog_tab_channel">Channel</string>
+    <string name="field_channel_title">Channel Title</string>
+    <string name="field_peer_username">Peer @username</string>
+    <string name="action_start">Start</string>
+    <string name="profile_dialog_title">Your Account</string>
+    <string name="field_bio_label">Bio</string>
+    <string name="action_save">Save</string>
+    <string name="chat_personal_subtitle">Personal space</string>
+    <string name="chat_members_count">%1$d members</string>
+    <string name="chat_message_placeholder">Write a message…</string>
+    <string name="chat_empty_heading">Say hello</string>
+    <string name="chat_empty_body">Messages sent here sync in real time with Soulmate.</string>
+    <string name="tab_chat">Chat</string>
+    <string name="tab_friends">Friends</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_profile">Profile</string>
+    <string name="search_chats_placeholder">Search chats</string>
+    <string name="search_no_results">No chats match \"%1$s\"</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="menu_new_direct_chat">New Direct Chat</string>
+    <string name="menu_new_channel">New Channel</string>
+    <string name="friends_empty_heading">No friends added yet</string>
+    <string name="friends_empty_body">Connect with someone using their @username to start a real conversation.</string>
+    <string name="action_find_friend">Find by @username</string>
+    <string name="settings_account_section">Account</string>
+    <string name="settings_edit_profile">Edit Profile Details</string>
+    <string name="action_edit_profile">Edit Profile</string>
+    <string name="message_sending_timestamp">Sending…</string>
+    <string name="profile_bio_empty">Add a short bio about yourself</string>
+    <string name="profile_verify_account">Verify My Account</string>
+    <string name="profile_share_button">Share My Profile</string>
+    <string name="profile_share_text_format">Connect with me on Soulmate: %1$s (@%2$s)</string>
+    <string name="profile_share_chooser_title">Share Soulmate Profile</string>
+    <string name="profile_edit_name_title">Edit Name</string>
+    <string name="profile_edit_username_title">Edit Username</string>
+    <string name="profile_edit_gender_title">Select Gender</string>
+    <string name="profile_edit_dob_title">Edit Date of Birth</string>
+    <string name="profile_edit_bio_title">Edit Bio</string>
+    <string name="profile_verification_dialog_title">Account Verification</string>
+    <string name="profile_verification_status_verified">Your Soulmate account (%1$s) and @%2$s handle are verified.</string>
+    <string name="profile_verification_status_pending">Account email verification is pending for %1$s.</string>
+    <string name="profile_refresh_status">Refresh Status</string>
+    <string name="cd_change_photo">Change profile photo</string>
+    <string name="cd_edit_name">Edit name</string>
+    <string name="cd_edit_username">Edit username</string>
+    <string name="cd_edit_bio">Edit bio</string>
+    <string name="cd_sign_out">Sign out</string>
+
+    <!-- Chat Screen, Attachments, Preview, Crop, MediaViewer -->
+    <string name="chat_type_message_placeholder">Type a message…</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_blocked">Blocked</string>
+    <string name="status_user_typing">%1$s is typing…</string>
+    <string name="status_users_typing_many">%1$d people are typing…</string>
+    <string name="cd_status_sending">Sending message</string>
+    <string name="cd_status_sent">Sent</string>
+    <string name="cd_status_delivered">Delivered</string>
+    <string name="cd_status_read">Read</string>
+    <string name="cd_emoji">Emoji picker</string>
+    <string name="cd_attach">Attach media or files</string>
+    <string name="menu_view_profile">View Profile</string>
+    <string name="menu_clear_chat">Clear Chat</string>
+    <string name="menu_delete_chat">Delete Chat</string>
+    <string name="menu_report_user">Report User</string>
+    <string name="menu_block_user">Block User</string>
+    <string name="menu_unblock_user">Unblock User</string>
+    <string name="clear_chat_confirm_body">All messages and media in this chat will be permanently cleared.</string>
+    <string name="delete_chat_confirm_body">This conversation and all messages will be permanently deleted.</string>
+    <string name="block_user_confirm_body">Block %1$s? You will no longer exchange messages until unblocked.</string>
+    <string name="unblock_user_confirm_body">Unblock %1$s so you can message each other again?</string>
+    <string name="action_block">Block</string>
+    <string name="action_unblock">Unblock</string>
+    <string name="action_delete">Delete</string>
+    <string name="report_user_title">Report %1$s</string>
+    <string name="report_details_label">Optional details</string>
+    <string name="action_submit_report">Submit Report</string>
+    <string name="chat_blocked_banner">You blocked this user. Unblock to message again.</string>
+
+    <string name="attach_sheet_title">Share to conversation</string>
+    <string name="attach_gallery">Gallery</string>
+    <string name="attach_camera">Camera</string>
+    <string name="attach_document">Document</string>
+    <string name="attach_location">Location</string>
+    <string name="camera_choice_title">Camera</string>
+    <string name="camera_take_photo">Take Photo</string>
+    <string name="camera_record_video">Record Video</string>
+    <string name="permission_camera_denied">Camera permission is required to capture photos.</string>
+    <string name="permission_camera_audio_denied">Camera and microphone permissions are required to record video.</string>
+    <string name="permission_location_denied">Location permission is required to share your location.</string>
+    <string name="permission_storage_denied">Storage permission is required to save media on this Android version.</string>
+    <string name="error_max_25_items">Maximum 25 items allowed per send.</string>
+    <string name="action_preview_count">Preview (%1$d)</string>
+
+    <string name="crop_title">Crop Image</string>
+    <string name="crop_cancel">Cancel</string>
+    <string name="crop_done">Done</string>
+    <string name="cd_rotate_image">Rotate image</string>
+    <string name="cd_crop_image">Crop image</string>
+    <string name="cd_delete_selected_media">Remove media</string>
+    <string name="cd_select_media_item">Select media item</string>
+    <string name="cd_add_more_media">Add more media</string>
+    <string name="media_uploading_status">Uploading media…</string>
+    <string name="view_once_label">View once</string>
+    <string name="view_once_on">View once on</string>
+    <string name="view_once_protected_label">View once • Screenshot blocked</string>
+    <string name="view_once_photo_text">Photo</string>
+    <string name="view_once_video_text">Video</string>
+    <string name="view_once_opened_text">Opened</string>
+
+    <string name="delete_media_confirm_title">Remove from selection?</string>
+    <string name="delete_media_single_confirm_body">Remove this item from your outgoing selection?</string>
+    <string name="delete_media_multiple_confirm_body">Remove %1$d selected items?</string>
+    <string name="delete_message_confirm_title">Delete message?</string>
+    <string name="delete_message_confirm_body">This message will be permanently deleted from the chat.</string>
+
+    <string name="cd_download_media">Download to phone</string>
+    <string name="cd_forward_media">Forward to friend</string>
+    <string name="forward_to_title">Forward to</string>
+    <string name="forward_no_other_chats">No other conversations available yet.</string>
+    <string name="screenshot_prevented_title">Screenshot Prevented</string>
+    <string name="screenshot_prevented_body">Screenshots and screen recording are disabled for view-once media.</string>
+
+    <string name="location_dialog_title">Share Location</string>
+    <string name="location_fetching">Acquiring current GPS location…</string>
+    <string name="location_current">Current location</string>
+    <string name="location_live">Live location</string>
+    <string name="location_live_duration">Share live location for:</string>
+    <string name="location_action_send_current">Send Location</string>
+    <string name="location_action_share_live">Share Live</string>
+    <string name="location_live_active">Live location • Active</string>
+    <string name="location_live_ended">Live location • Ended</string>
+    <string name="location_stop_sharing">Stop sharing</string>
+</resources>

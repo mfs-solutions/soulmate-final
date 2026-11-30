@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated Soulmate user profile created via trusted backend verification and registration workflow.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the profile owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "User display name (2 to 60 characters)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Private verified email address (lowercase normalized)."
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Server-controlled verification flag set to true after email OTP verification."
+        },
+        "profileCompleted": {
+          "type": "boolean",
+          "description": "Server-controlled onboarding completion flag."
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique Soulmate handle (5 to 40 alphanumeric/underscore characters, case-preserved)."
+        },
+        "usernameNormalized": {
+          "type": "string",
+          "description": "Lowercase normalized username matching /usernames/{usernameKey}."
+        },
+        "gender": {
+          "type": "string",
+          "description": "Selected gender identity."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Date of birth formatted as DD/MM/YYYY (enforced >= 18 years old)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional short profile status or bio (up to 200 characters)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional compressed avatar data URI or photo URL."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of most recent login."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "email",
+        "emailVerified",
+        "profileCompleted",
+        "username",
+        "usernameNormalized",
+        "gender",
+        "dateOfBirth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPresence": {
+      "title": "UserPresence",
+      "description": "Real-time online and last-seen indicator per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "isOnline", "lastSeenAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Server-managed user block entry scoped under /users/{userId}/blocked/{targetUid}.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "chatId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "createdAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique lowercase username reservation record created atomically by Cloud Functions without exposing email/PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user claiming the handle."
+        },
+        "username": {
+          "type": "string",
+          "description": "Canonical handle preserving user-entered casing."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name for chat participant discovery."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the handle was claimed."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "displayName",
+        "createdAt"
+      ]
+    },
+    "AuthOtpChallenge": {
+      "title": "AuthOtpChallenge",
+      "description": "Server-only OTP verification challenge storing HMAC-SHA256 OTP hash, salt, expiry, and attempt counters (no plaintext OTP or password).",
+      "type": "object",
+      "properties": {
+        "purpose": { "type": "string" },
+        "targetEmailNormalized": { "type": "string" },
+        "otpHash": { "type": "string" },
+        "otpSalt": { "type": "string" },
+        "attempts": { "type": "integer" },
+        "used": { "type": "boolean" },
+        "invalidated": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AuthToken": {
+      "title": "AuthToken",
+      "description": "Server-only single-use verification/reset authorization token hashed with HMAC-SHA256.",
+      "type": "object",
+      "properties": {
+        "purpose": { "type": "string" },
+        "tokenHash": { "type": "string" },
+        "tokenSalt": { "type": "string" },
+        "used": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Conversation thread or personal space scoped to memberUids.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "lastSenderName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "createdBy",
+        "memberUids",
+        "lastMessage",
+        "lastSenderName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat room supporting text, images, videos, documents, audio, view-once media, and current/live locations.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderUsername": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "durationMillis": { "type": "integer" },
+        "viewOnce": { "type": "boolean" },
+        "viewOnceOpened": { "type": "boolean" },
+        "viewOnceOpenedBy": { "type": "string" },
+        "batchId": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "locationAddress": { "type": "string" },
+        "liveLocationActive": { "type": "boolean" },
+        "liveLocationExpiresAt": { "type": "string", "format": "date-time" },
+        "deliveredTo": { "type": "array" },
+        "readBy": { "type": "array" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "chatId",
+        "senderId",
+        "senderName",
+        "senderUsername",
+        "text",
+        "memberUids",
+        "createdAt"
+      ]
+    },
+    "TypingStatus": {
+      "title": "TypingStatus",
+      "description": "Real-time per-participant typing indicator scoped to a chat room.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "typing": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "chatId",
+        "userId",
+        "userName",
+        "typing",
+        "memberUids",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile documents provisioned via trusted Cloud Function."
+    },
+    "/users/{userId}/blocked/{targetUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Owner-readable blocked users managed through Cloud Functions."
+    },
+    "/presence/{userId}": {
+      "schema": { "$ref": "#/entities/UserPresence" },
+      "description": "Real-time user online and last-seen status."
+    },
+    "/usernames/{usernameKey}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique lowercase username registry without PII."
+    },
+    "/auth_otp_challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/AuthOtpChallenge" },
+      "description": "Server-only OTP verification challenges (client read/write forbidden)."
+    },
+    "/auth_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/AuthToken" },
+      "description": "Server-only single-use verification/reset authorization tokens (client read/write forbidden)."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Real-time Soulmate conversation rooms scoped by memberUids."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages inside a conversation room."
+    },
+    "/chats/{chatId}/typing/{userId}": {
+      "schema": { "$ref": "#/entities/TypingStatus" },
+      "description": "Real-time per-user typing state synced for chat participants."
+    }
+  }
+}

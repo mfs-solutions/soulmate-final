@@ -1,0 +1,6 @@
+{
+  "name": "Soulmate",
+  "description": "Soulmate is a modern real-time messaging app with a smooth animated splash screen and welcome landing experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

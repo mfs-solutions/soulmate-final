@@ -1,0 +1,682 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.os.ConfigurationCompat
+import com.example.R
+import com.example.data.ChatRoom
+import com.example.data.UserProfile
+import com.example.ui.theme.CoralRose
+import com.example.ui.theme.HairlineDivider
+import com.example.ui.theme.HotPinkAccent
+import com.example.ui.theme.NavBarSurface
+import com.example.ui.theme.OledBlack
+import com.example.ui.theme.PacificoFontFamily
+import com.example.ui.theme.SearchSurface
+import java.util.Locale
+
+enum class DashboardTab {
+    CHAT,
+    FRIENDS,
+    SETTINGS,
+    PROFILE,
+}
+
+@Composable
+fun SoulmateBottomNavBar(
+    selectedTab: DashboardTab,
+    onSelectTab: (DashboardTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val navShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    Surface(
+        shape = navShape,
+        color = NavBarSurface,
+        border = BorderStroke(1.dp, Color(0xFF202028)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("dashboard_bottom_nav"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BottomNavTabItem(
+                    label = stringResource(id = R.string.tab_chat),
+                    selected = selectedTab == DashboardTab.CHAT,
+                    selectedIcon = Icons.Filled.ChatBubble,
+                    unselectedIcon = Icons.Outlined.ChatBubbleOutline,
+                    onClick = { onSelectTab(DashboardTab.CHAT) },
+                    testTag = "nav_tab_chat",
+                    modifier = Modifier.weight(1f),
+                )
+                BottomNavTabItem(
+                    label = stringResource(id = R.string.tab_friends),
+                    selected = selectedTab == DashboardTab.FRIENDS,
+                    selectedIcon = Icons.Rounded.People,
+                    unselectedIcon = Icons.Outlined.People,
+                    onClick = { onSelectTab(DashboardTab.FRIENDS) },
+                    testTag = "nav_tab_friends",
+                    modifier = Modifier.weight(1f),
+                )
+                BottomNavTabItem(
+                    label = stringResource(id = R.string.tab_settings),
+                    selected = selectedTab == DashboardTab.SETTINGS,
+                    selectedIcon = Icons.Rounded.Settings,
+                    unselectedIcon = Icons.Outlined.Settings,
+                    onClick = { onSelectTab(DashboardTab.SETTINGS) },
+                    testTag = "nav_tab_settings",
+                    modifier = Modifier.weight(1f),
+                )
+                BottomNavTabItem(
+                    label = stringResource(id = R.string.tab_profile),
+                    selected = selectedTab == DashboardTab.PROFILE,
+                    selectedIcon = Icons.Filled.AccountCircle,
+                    unselectedIcon = Icons.Outlined.AccountCircle,
+                    onClick = { onSelectTab(DashboardTab.PROFILE) },
+                    testTag = "nav_tab_profile",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNavTabItem(
+    label: String,
+    selected: Boolean,
+    selectedIcon: ImageVector,
+    unselectedIcon: ImageVector,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    val contentColor = if (selected) HotPinkAccent else Color(0xFFA8A8B3)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp)
+            .testTag(testTag),
+    ) {
+        Icon(
+            imageVector = if (selected) selectedIcon else unselectedIcon,
+            contentDescription = label,
+            tint = contentColor,
+            modifier = Modifier.size(25.dp),
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                letterSpacing = 0.1.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun ChatTabHeader(
+    onNewDirectChatClick: () -> Unit,
+    onNewChannelClick: () -> Unit,
+    onOpenSettingsClick: () -> Unit,
+    onSignOutClick: () -> Unit,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 6.dp, top = 8.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(id = R.string.app_name),
+            fontFamily = PacificoFontFamily,
+            fontSize = 26.sp,
+            color = Color.White,
+            modifier = Modifier.testTag("dashboard_header_title"),
+        )
+
+        Box {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("chat_overflow_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(id = R.string.cd_more_options),
+                    tint = Color.White,
+                )
+            }
+
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.background(Color(0xFF18181F)),
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(id = R.string.menu_new_direct_chat), color = Color.White) },
+                    onClick = {
+                        menuExpanded = false
+                        onNewDirectChatClick()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(id = R.string.menu_new_channel), color = Color.White) },
+                    onClick = {
+                        menuExpanded = false
+                        onNewChannelClick()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(id = R.string.tab_settings), color = Color.White) },
+                    onClick = {
+                        menuExpanded = false
+                        onOpenSettingsClick()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(id = R.string.dashboard_sign_out), color = CoralRose) },
+                    onClick = {
+                        menuExpanded = false
+                        onSignOutClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatSearchBox(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = SearchSurface,
+        border = BorderStroke(1.dp, Color(0xFF272730)),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .height(46.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = Color(0xFF8E8E93),
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = stringResource(id = R.string.search_chats_placeholder),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                        color = Color(0xFF8E8E93),
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        color = Color.White,
+                    ),
+                    cursorBrush = SolidColor(HotPinkAccent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("search_chats_input"),
+                )
+            }
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(id = R.string.cd_clear_search),
+                        tint = Color(0xFF8E8E93),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WhatsAppChatListRow(
+    room: ChatRoom,
+    selected: Boolean,
+    showDivider: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (selected) Color(0xFF15151C) else OledBlack),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag("chat_card_${room.id}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val isChannel = room.memberUids.size <= 1
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF1F1F26),
+                border = BorderStroke(1.dp, Color(0xFF33333E)),
+                modifier = Modifier.size(52.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isChannel) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tag,
+                            contentDescription = null,
+                            tint = HotPinkAccent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    } else {
+                        Text(
+                            text = initialsFor(room.title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = room.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val context = LocalContext.current
+                    val configuration = LocalConfiguration.current
+                    val locale = remember(configuration) {
+                        ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault()
+                    }
+                    val is24Hour = DateFormat.is24HourFormat(context)
+                    val formattedTime = remember(room.updatedAt, room.createdAt, locale, is24Hour) {
+                        room.formattedActivityTimestamp(
+                            locale = locale,
+                            is24Hour = is24Hour,
+                            bestPatternResolver = { loc, skeleton ->
+                                DateFormat.getBestDateTimePattern(loc, skeleton)
+                            },
+                        )
+                    }
+                    Text(
+                        text = formattedTime,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            letterSpacing = 0.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = Color(0xFF8E8E93),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = room.lastMessage.ifBlank { "No messages yet" },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = Color(0xFF9898A2),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (showDivider) {
+            HorizontalDivider(
+                color = HairlineDivider,
+                thickness = 0.8.dp,
+                modifier = Modifier.padding(start = 82.dp, end = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun FriendsTabContent(
+    chats: List<ChatRoom>,
+    onSelectChat: (ChatRoom) -> Unit,
+    onFindFriendClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val directChats = remember(chats) { chats.filter { it.memberUids.size > 1 } }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(OledBlack)
+            .statusBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(id = R.string.tab_friends),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+            )
+            IconButton(
+                onClick = onFindFriendClick,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PersonAdd,
+                    contentDescription = stringResource(id = R.string.action_find_friend),
+                    tint = HotPinkAccent,
+                )
+            }
+        }
+
+        HorizontalDivider(color = HairlineDivider, thickness = 0.8.dp)
+
+        if (directChats.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(max = 320.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = HotPinkAccent.copy(alpha = 0.14f),
+                        modifier = Modifier.size(64.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.People,
+                            contentDescription = null,
+                            tint = HotPinkAccent,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(id = R.string.friends_empty_heading),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(id = R.string.friends_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF9898A2),
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Button(
+                        onClick = onFindFriendClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = HotPinkAccent,
+                            contentColor = Color.White,
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                    ) {
+                        Text(stringResource(id = R.string.action_find_friend))
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(directChats, key = { _, item -> item.id }) { index, room ->
+                    WhatsAppChatListRow(
+                        room = room,
+                        selected = false,
+                        showDivider = index < directChats.lastIndex,
+                        onClick = { onSelectChat(room) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsTabContent(
+    profile: UserProfile,
+    onEditProfileClick: () -> Unit,
+    onSignOutClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(OledBlack)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = stringResource(id = R.string.tab_settings),
+            style = MaterialTheme.typography.headlineMedium,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+        )
+
+        HorizontalDivider(color = HairlineDivider, thickness = 0.8.dp)
+
+        Text(
+            text = stringResource(id = R.string.settings_account_section),
+            style = MaterialTheme.typography.labelLarge,
+            color = HotPinkAccent,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp),
+        )
+
+        SettingsActionRow(
+            icon = Icons.Rounded.VerifiedUser,
+            title = "@${profile.username}",
+            subtitle = profile.email,
+            onClick = onEditProfileClick,
+        )
+        HorizontalDivider(color = HairlineDivider, thickness = 0.8.dp, modifier = Modifier.padding(horizontal = 20.dp))
+
+        SettingsActionRow(
+            icon = Icons.Rounded.Edit,
+            title = stringResource(id = R.string.settings_edit_profile),
+            subtitle = profile.bio?.takeIf { it.isNotBlank() } ?: profile.name,
+            onClick = onEditProfileClick,
+        )
+        HorizontalDivider(color = HairlineDivider, thickness = 0.8.dp, modifier = Modifier.padding(horizontal = 20.dp))
+
+        SettingsActionRow(
+            icon = Icons.AutoMirrored.Rounded.Logout,
+            title = stringResource(id = R.string.dashboard_sign_out),
+            subtitle = "Sign out of Soulmate on this device",
+            tint = CoralRose,
+            onClick = onSignOutClick,
+            testTag = "sign_out_button",
+        )
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    tint: Color = Color.White,
+    testTag: String = "",
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = tint,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF9898A2),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun initialsFor(title: String): String {
+    val parts = title.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        parts.isEmpty() -> "S"
+        parts.size == 1 -> parts[0].take(1).uppercase(Locale.US)
+        else -> (parts[0].take(1) + parts[1].take(1)).uppercase(Locale.US)
+    }
+}
