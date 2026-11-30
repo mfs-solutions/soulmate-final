@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -141,6 +142,12 @@ fun SoulmateHomeScreen(
     onShowError: (String) -> Unit,
     onClearBanner: () -> Unit,
     onSignOutClick: () -> Unit,
+    onViewUserProfile: (String) -> Unit = {},
+    onSearchUsersClick: () -> Unit = {},
+    observeFriends: (String) -> Flow<List<UserProfile>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
+    observeIncomingFriendRequests: (String) -> Flow<List<UserProfile>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
+    onAcceptFriendRequest: (String) -> Unit = {},
+    onRejectFriendRequest: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(DashboardTab.CHAT) }
@@ -291,6 +298,12 @@ fun SoulmateHomeScreen(
                         onRefreshVerification = onRefreshVerification,
                         onClearBanner = onClearBanner,
                         onSignOutClick = onSignOutClick,
+                        onViewUserProfile = onViewUserProfile,
+                        onSearchUsersClick = onSearchUsersClick,
+                        observeFriends = observeFriends,
+                        observeIncomingFriendRequests = observeIncomingFriendRequests,
+                        onAcceptFriendRequest = onAcceptFriendRequest,
+                        onRejectFriendRequest = onRejectFriendRequest,
                     )
                 }
 
@@ -343,6 +356,9 @@ fun SoulmateHomeScreen(
                         },
                         onToggleBlockUser = {
                             if (peerUid != null) onToggleBlockUser(peerUid, selectedChat.id, isPeerBlocked)
+                        },
+                        onViewProfileClick = {
+                            if (peerUid != null) onViewUserProfile(peerUid)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -406,6 +422,9 @@ fun SoulmateHomeScreen(
                     },
                     onToggleBlockUser = {
                         if (peerUid != null) onToggleBlockUser(peerUid, selectedChat.id, isPeerBlocked)
+                    },
+                    onViewProfileClick = {
+                        if (peerUid != null) onViewUserProfile(peerUid)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -471,6 +490,12 @@ fun SoulmateHomeScreen(
                             onRefreshVerification = onRefreshVerification,
                             onClearBanner = onClearBanner,
                             onSignOutClick = onSignOutClick,
+                            onViewUserProfile = onViewUserProfile,
+                            onSearchUsersClick = onSearchUsersClick,
+                            observeFriends = observeFriends,
+                            observeIncomingFriendRequests = observeIncomingFriendRequests,
+                            onAcceptFriendRequest = onAcceptFriendRequest,
+                            onRejectFriendRequest = onRejectFriendRequest,
                         )
                     }
                 }
@@ -574,6 +599,12 @@ private fun DashboardTabHost(
     onRefreshVerification: ((Boolean) -> Unit) -> Unit,
     onClearBanner: () -> Unit,
     onSignOutClick: () -> Unit,
+    onViewUserProfile: (String) -> Unit,
+    onSearchUsersClick: () -> Unit,
+    observeFriends: (String) -> Flow<List<UserProfile>>,
+    observeIncomingFriendRequests: (String) -> Flow<List<UserProfile>>,
+    onAcceptFriendRequest: (String) -> Unit,
+    onRejectFriendRequest: (String) -> Unit,
 ) {
     when (activeTab) {
         DashboardTab.CHAT -> {
@@ -593,9 +624,14 @@ private fun DashboardTabHost(
         }
         DashboardTab.FRIENDS -> {
             FriendsTabContent(
-                chats = chatsList,
-                onSelectChat = onSelectChat,
-                onFindFriendClick = { onOpenNewChat(false) },
+                currentUserId = profile.userId,
+                observeFriends = observeFriends,
+                observeIncomingFriendRequests = observeIncomingFriendRequests,
+                onAcceptFriendRequest = onAcceptFriendRequest,
+                onRejectFriendRequest = onRejectFriendRequest,
+                onViewProfile = onViewUserProfile,
+                onFindFriendClick = onSearchUsersClick,
+                onBackClick = { onSwitchTab(DashboardTab.CHAT) },
             )
         }
         DashboardTab.SETTINGS -> {

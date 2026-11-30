@@ -213,6 +213,7 @@ fun ChatRoomPane(
     onDeleteChat: () -> Unit,
     onReportUser: (String, String, () -> Unit) -> Unit,
     onToggleBlockUser: () -> Unit,
+    onViewProfileClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (showBackButton) {
@@ -442,7 +443,11 @@ fun ChatRoomPane(
                 onBackClick = onBackClick,
                 onViewProfileClick = {
                     showOverflowMenu = false
-                    showProfileModal = true
+                    if (onViewProfileClick != null) {
+                        onViewProfileClick()
+                    } else {
+                        showProfileModal = true
+                    }
                 },
                 onClearChatClick = {
                     showOverflowMenu = false

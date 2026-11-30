@@ -26,7 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.collectAsState
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -468,12 +474,19 @@ fun WhatsAppChatListRow(
 
 @Composable
 fun FriendsTabContent(
-    chats: List<ChatRoom>,
-    onSelectChat: (ChatRoom) -> Unit,
+    currentUserId: String,
+    observeFriends: (String) -> Flow<List<UserProfile>>,
+    observeIncomingFriendRequests: (String) -> Flow<List<UserProfile>>,
+    onAcceptFriendRequest: (String) -> Unit,
+    onRejectFriendRequest: (String) -> Unit,
+    onViewProfile: (String) -> Unit,
     onFindFriendClick: () -> Unit,
+    onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val directChats = remember(chats) { chats.filter { it.memberUids.size > 1 } }
+    var selectedSubTab by remember { mutableStateOf(0) } // 0: Friends, 1: Requests
+    val friends by observeFriends(currentUserId).collectAsState(initial = emptyList())
+    val requests by observeIncomingFriendRequests(currentUserId).collectAsState(initial = emptyList())
 
     Column(
         modifier = modifier
@@ -481,92 +494,402 @@ fun FriendsTabContent(
             .background(OledBlack)
             .statusBarsPadding(),
     ) {
+        // Manage Friends Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(id = R.string.tab_friends),
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.testTag("manage_friends_back_btn"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Manage Friends",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                    ),
+                    color = Color.White,
+                )
+            }
+
             IconButton(
                 onClick = onFindFriendClick,
-                modifier = Modifier.minimumInteractiveComponentSize(),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("manage_friends_search_btn"),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.PersonAdd,
-                    contentDescription = stringResource(id = R.string.action_find_friend),
-                    tint = HotPinkAccent,
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Search Friends",
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }
 
-        HorizontalDivider(color = HairlineDivider, thickness = 0.8.dp)
-
-        if (directChats.isEmpty()) {
-            Box(
+        // Pill Tabs: Friends (N) vs Requests (M)
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = Color(0xFF14141A),
+            border = BorderStroke(1.dp, Color(0xFF252530)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .height(48.dp),
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(4.dp),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.widthIn(max = 320.dp),
+                // Friends tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(if (selectedSubTab == 0) HotPinkAccent else Color.Transparent)
+                        .clickable { selectedSubTab = 0 }
+                        .testTag("friends_subtab_friends"),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = HotPinkAccent.copy(alpha = 0.14f),
-                        modifier = Modifier.size(64.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.People,
-                            contentDescription = null,
-                            tint = HotPinkAccent,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = stringResource(id = R.string.friends_empty_heading),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(id = R.string.friends_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF9898A2),
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Button(
-                        onClick = onFindFriendClick,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = HotPinkAccent,
-                            contentColor = Color.White,
+                        text = "Friends (${friends.size})",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
                         ),
-                        shape = RoundedCornerShape(24.dp),
+                        color = if (selectedSubTab == 0) Color.White else Color(0xFF9E9EA8),
+                    )
+                }
+
+                // Requests tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(if (selectedSubTab == 1) HotPinkAccent else Color.Transparent)
+                        .clickable { selectedSubTab = 1 }
+                        .testTag("friends_subtab_requests"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Requests (${requests.size})",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                        ),
+                        color = if (selectedSubTab == 1) Color.White else Color(0xFF9E9EA8),
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        if (selectedSubTab == 0) {
+            // Friends List
+            if (friends.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.widthIn(max = 320.dp),
                     ) {
-                        Text(stringResource(id = R.string.action_find_friend))
+                        Surface(
+                            shape = CircleShape,
+                            color = HotPinkAccent.copy(alpha = 0.14f),
+                            modifier = Modifier.size(64.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.People,
+                                contentDescription = null,
+                                tint = HotPinkAccent,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "No friends yet",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Search for friends by name or username to connect and chat!",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF9898A2),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Button(
+                            onClick = onFindFriendClick,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = HotPinkAccent,
+                                contentColor = Color.White,
+                            ),
+                            shape = RoundedCornerShape(24.dp),
+                        ) {
+                            Text("Find Friends")
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(friends, key = { it.userId }) { friend ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onViewProfile(friend.userId) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (!friend.photoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = friend.photoUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape),
+                                )
+                            } else {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(0xFF22222B),
+                                    border = BorderStroke(1.dp, Color(0xFF33333E)),
+                                    modifier = Modifier.size(52.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = friend.name.take(1).uppercase().ifBlank { "U" },
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = HotPinkAccent,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = friend.name.ifBlank { friend.username },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "@${friend.username}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                    color = Color(0xFF8E8E93),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            OutlinedButton(
+                                onClick = { onViewProfile(friend.userId) },
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, HotPinkAccent),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = HotPinkAccent),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
+                                modifier = Modifier.height(36.dp),
+                            ) {
+                                Text("View", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = HairlineDivider,
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(start = 82.dp, end = 16.dp),
+                        )
                     }
                 }
             }
         } else {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                itemsIndexed(directChats, key = { _, item -> item.id }) { index, room ->
-                    WhatsAppChatListRow(
-                        room = room,
-                        selected = false,
-                        showDivider = index < directChats.lastIndex,
-                        onClick = { onSelectChat(room) },
-                    )
+            // Requests List
+            if (requests.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.widthIn(max = 320.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = HotPinkAccent.copy(alpha = 0.14f),
+                            modifier = Modifier.size(64.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PersonAdd,
+                                contentDescription = null,
+                                tint = HotPinkAccent,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "No pending requests",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "When someone sends you a friend request, it will show up here.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF9898A2),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(requests, key = { it.userId }) { req ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onViewProfile(req.userId) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (!req.photoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = req.photoUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape),
+                                )
+                            } else {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(0xFF22222B),
+                                    border = BorderStroke(1.dp, Color(0xFF33333E)),
+                                    modifier = Modifier.size(52.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = req.name.take(1).uppercase().ifBlank { "U" },
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = HotPinkAccent,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = req.name.ifBlank { req.username },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "@${req.username}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                                    color = Color(0xFF8E8E93),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.People,
+                                        contentDescription = null,
+                                        tint = Color(0xFF8E8E93),
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "${req.friendCount} friends",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF8E8E93),
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Button(
+                                    onClick = { onAcceptFriendRequest(req.userId) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = HotPinkAccent,
+                                        contentColor = Color.White,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(36.dp),
+                                ) {
+                                    Text("Accept", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+
+                                Button(
+                                    onClick = { onRejectFriendRequest(req.userId) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF22222B),
+                                        contentColor = Color.White,
+                                    ),
+                                    border = BorderStroke(1.dp, Color(0xFF353542)),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(36.dp),
+                                ) {
+                                    Text("Reject", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = HairlineDivider,
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(start = 82.dp, end = 16.dp),
+                        )
+                    }
                 }
             }
         }

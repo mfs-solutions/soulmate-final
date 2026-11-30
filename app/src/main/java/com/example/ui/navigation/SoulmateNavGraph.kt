@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,27 +26,62 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
+import com.example.data.FirebaseAuthRepository
+import com.example.ui.OtpPurpose
 import com.example.data.SoulmateRepository
-import com.example.data.UserProfile
+import com.example.data.authStateFlow
+import com.example.ui.AuthNavEvent
 import com.example.ui.AuthViewModel
 import com.example.ui.SoulmateSessionViewModel
 import com.example.ui.UiState
+import com.example.ui.components.SoulmateAtmosphere
+import com.example.ui.screens.ForgotPasswordScreen
+import com.example.ui.screens.LandingScreen
+import com.example.ui.screens.LoginScreen
+import com.example.ui.screens.NewPasswordScreen
+import com.example.ui.screens.OtpVerificationScreen
 import com.example.ui.screens.OtherProfileImageViewerScreen
 import com.example.ui.screens.OtherUserProfileScreen
+import com.example.ui.screens.SignupDetailsScreen
+import com.example.ui.screens.SignupScreen
+import com.example.ui.screens.SoulmateHomeScreen
+import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.UserSearchScreen
+import com.example.ui.screens.UsernameScreen
+import com.example.ui.theme.CoralRose
+import com.example.ui.theme.EmeraldGreen
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 
+const val ROUTE_SPLASH = "splash"
+const val ROUTE_LANDING = "landing"
+const val ROUTE_SIGNUP = "signup"
+const val ROUTE_SIGNUP_OTP = "signup_otp"
+const val ROUTE_SIGNUP_DETAILS = "signup_details"
+const val ROUTE_USERNAME = "username"
+const val ROUTE_LOGIN = "login"
+const val ROUTE_FORGOT_PASSWORD = "forgot_password"
+const val ROUTE_FORGOT_OTP = "forgot_otp"
+const val ROUTE_NEW_PASSWORD = "new_password"
+const val ROUTE_DASHBOARD = "dashboard"
+const val ROUTE_OTHER_PROFILE = "other_profile/{userId}"
+const val ROUTE_OTHER_PROFILE_IMAGE_VIEWER = "other_profile_image_viewer/{userId}"
+const val ROUTE_USER_SEARCH = "user_search"
+
+@Composable
 fun SoulmateAppRoot() {
     val navController = rememberNavController()
     val auth = remember { Firebase.auth }
@@ -127,7 +163,7 @@ fun SoulmateAppRoot() {
         startDestination = ROUTE_SPLASH,
     ) {
         composable(route = ROUTE_SPLASH) {
-            val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+            val app = LocalContext.current.applicationContext
             LaunchedEffect(Unit) {
                 delay(1600L)
                 val user = auth.currentUser
@@ -329,9 +365,135 @@ fun SoulmateAppRoot() {
                     AuthenticatedDashboardSession(
                         userId = uid,
                         onSignOutClick = authViewModel::signOut,
+                        onViewUserProfile = { targetUid ->
+                            navController.navigate("other_profile/$targetUid")
+                        },
+                        onSearchUsersClick = {
+                            navController.navigate(ROUTE_USER_SEARCH)
+                        },
                     )
                 }
             }
+        }
+
+        composable(
+            route = ROUTE_OTHER_PROFILE,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val targetUserId = backStackEntry.arguments?.getString("userId") ?: return@composable
+            val currentAuthUser = auth.currentUser
+            if (currentAuthUser == null) {
+                LaunchedEffect(Unit) {
+                    navController.navigate(ROUTE_LOGIN) {
+                        popUpTo(ROUTE_LANDING) { inclusive = true }
+                    }
+                }
+                return@composable
+            }
+            val userId = currentAuthUser.uid
+            val app = LocalContext.current.applicationContext as Application
+            val databaseId = app.getString(R.string.firestore_database_id)
+            val db = FirebaseFirestore.getInstance(databaseId)
+            val sessionViewModel: SoulmateSessionViewModel = viewModel(
+                key = "session_$userId",
+                factory = viewModelFactory {
+                    initializer {
+                        SoulmateSessionViewModel(
+                            repository = SoulmateRepository(db),
+                            currentUserId = userId,
+                        )
+                    }
+                },
+            )
+            val profileState by sessionViewModel.profileState.collectAsStateWithLifecycle()
+            val profile = (profileState as? UiState.Success)?.data ?: return@composable
+
+            OtherUserProfileScreen(
+                targetUserId = targetUserId,
+                currentUser = profile,
+                onBackClick = { navController.popBackStack() },
+                onOpenChat = { peerUid ->
+                    sessionViewModel.startDirectChat(peerUid, profile) {
+                        navController.popBackStack()
+                    }
+                },
+                onOpenImageViewer = { uid ->
+                    navController.navigate("other_profile_image_viewer/$uid")
+                },
+                onReportUser = { targetUid, reason, details ->
+                    sessionViewModel.reportUser(targetUid, "", reason, details) {}
+                },
+                onBlockUser = { targetUid ->
+                    sessionViewModel.toggleBlockUser(targetUid, "", false)
+                },
+                observeUserProfile = sessionViewModel::observeUserProfile,
+                observeFriendshipStatus = sessionViewModel::observeFriendshipStatus,
+                observeFriendCount = sessionViewModel::observeFriendCount,
+                onSendFriendRequest = sessionViewModel::sendFriendRequest,
+                onCancelFriendRequest = sessionViewModel::cancelFriendRequest,
+                onAcceptFriendRequest = sessionViewModel::acceptFriendRequest,
+                onUnfriendUser = sessionViewModel::unfriendUser,
+            )
+        }
+
+        composable(
+            route = ROUTE_OTHER_PROFILE_IMAGE_VIEWER,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val targetUserId = backStackEntry.arguments?.getString("userId") ?: return@composable
+            val currentAuthUser = auth.currentUser ?: return@composable
+            val userId = currentAuthUser.uid
+            val app = LocalContext.current.applicationContext as Application
+            val databaseId = app.getString(R.string.firestore_database_id)
+            val db = FirebaseFirestore.getInstance(databaseId)
+            val sessionViewModel: SoulmateSessionViewModel = viewModel(
+                key = "session_$userId",
+                factory = viewModelFactory {
+                    initializer {
+                        SoulmateSessionViewModel(
+                            repository = SoulmateRepository(db),
+                            currentUserId = userId,
+                        )
+                    }
+                },
+            )
+
+            OtherProfileImageViewerScreen(
+                targetUserId = targetUserId,
+                observeUserProfile = sessionViewModel::observeUserProfile,
+                onBackClick = { navController.popBackStack() },
+            )
+        }
+
+        composable(route = ROUTE_USER_SEARCH) {
+            val currentAuthUser = auth.currentUser ?: return@composable
+            val userId = currentAuthUser.uid
+            val app = LocalContext.current.applicationContext as Application
+            val databaseId = app.getString(R.string.firestore_database_id)
+            val db = FirebaseFirestore.getInstance(databaseId)
+            val sessionViewModel: SoulmateSessionViewModel = viewModel(
+                key = "session_$userId",
+                factory = viewModelFactory {
+                    initializer {
+                        SoulmateSessionViewModel(
+                            repository = SoulmateRepository(db),
+                            currentUserId = userId,
+                        )
+                    }
+                },
+            )
+
+            UserSearchScreen(
+                currentUserId = userId,
+                onBackClick = { navController.popBackStack() },
+                onViewProfile = { targetUid ->
+                    navController.navigate("other_profile/$targetUid")
+                },
+                onSearchUsers = sessionViewModel::searchUsers,
+                observeFriendshipStatus = sessionViewModel::observeFriendshipStatus,
+                onSendFriendRequest = sessionViewModel::sendFriendRequest,
+                onCancelFriendRequest = sessionViewModel::cancelFriendRequest,
+            )
         }
     }
 }
@@ -340,6 +502,8 @@ fun SoulmateAppRoot() {
 private fun AuthenticatedDashboardSession(
     userId: String,
     onSignOutClick: () -> Unit,
+    onViewUserProfile: (String) -> Unit,
+    onSearchUsersClick: () -> Unit,
 ) {
     val sessionViewModel: SoulmateSessionViewModel = viewModel(
         key = userId,
@@ -422,7 +586,7 @@ private fun AuthenticatedDashboardSession(
                     }
                 }
             } else {
-                val context = androidx.compose.ui.platform.LocalContext.current
+                val context = LocalContext.current
                 val chatsState by sessionViewModel.chatsState.collectAsStateWithLifecycle()
                 val messagesState by sessionViewModel.messagesState.collectAsStateWithLifecycle()
                 val actionState by sessionViewModel.actionState.collectAsStateWithLifecycle()
@@ -501,91 +665,14 @@ private fun AuthenticatedDashboardSession(
                     onShowError = sessionViewModel::showErrorBanner,
                     onClearBanner = sessionViewModel::clearBanner,
                     onSignOutClick = onSignOutClick,
+                    onViewUserProfile = onViewUserProfile,
+                    onSearchUsersClick = onSearchUsersClick,
+                    observeFriends = sessionViewModel::observeFriends,
+                    observeIncomingFriendRequests = sessionViewModel::observeIncomingFriendRequests,
+                    onAcceptFriendRequest = sessionViewModel::acceptFriendRequest,
+                    onRejectFriendRequest = sessionViewModel::rejectFriendRequest,
                 )
             }
         }
-    }
-
-    composable(
-        route = "other_profile/{userId}",
-        arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-    ) { backStackEntry ->
-        val targetUserId = backStackEntry.arguments?.getString("userId") ?: return@composable
-        val currentAuthUser = FirebaseAuth.getInstance().currentUser
-        if (currentAuthUser == null) {
-            LaunchedEffect(Unit) { navController.navigate(ROUTE_LOGIN) { popUpTo(ROUTE_LANDING) { inclusive = true } } }
-            return@composable
-        }
-        val userId = currentAuthUser.uid
-        val app = LocalContext.current.applicationContext as Application
-        val databaseId = app.getString(R.string.firestore_database_id)
-        val db = FirebaseFirestore.getInstance(databaseId)
-        val sessionViewModel: SoulmateSessionViewModel = viewModel(
-            factory = object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    @Suppress("UNCHECKED_CAST")
-                    return SoulmateSessionViewModel(
-                        repository = SoulmateRepository(db),
-                        currentUserId = userId,
-                    ) as T
-                }
-            }
-        )
-        val profileState by sessionViewModel.profileState.collectAsStateWithLifecycle()
-        val profile = (profileState as? UiState.Success)?.data ?: return@composable
-
-        OtherUserProfileScreen(
-            targetUserId = targetUserId,
-            currentUser = profile,
-            onBackClick = { navController.popBackStack() },
-            onOpenChat = { peerUid ->
-                sessionViewModel.startDirectChat(peerUid, profile) { chatId ->
-                    navController.popBackStack()
-                }
-            },
-            onOpenImageViewer = { uid ->
-                navController.navigate("other_profile_image_viewer/$uid")
-            },
-            onReportUser = sessionViewModel::reportUser,
-            onBlockUser = { targetUid, chatId ->
-                sessionViewModel.toggleBlockUser(targetUid, chatId)
-            },
-            observeUserProfile = sessionViewModel::observeUserProfile,
-            observeFriendshipStatus = sessionViewModel::observeFriendshipStatus,
-            observeFriendCount = sessionViewModel::observeFriendCount,
-            onSendFriendRequest = sessionViewModel::sendFriendRequest,
-            onCancelFriendRequest = sessionViewModel::cancelFriendRequest,
-            onAcceptFriendRequest = sessionViewModel::acceptFriendRequest,
-            onUnfriendUser = sessionViewModel::unfriendUser,
-        )
-    }
-
-    composable(
-        route = "other_profile_image_viewer/{userId}",
-        arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-    ) { backStackEntry ->
-        val targetUserId = backStackEntry.arguments?.getString("userId") ?: return@composable
-        val currentAuthUser = FirebaseAuth.getInstance().currentUser ?: return@composable
-        val userId = currentAuthUser.uid
-        val app = LocalContext.current.applicationContext as Application
-        val databaseId = app.getString(R.string.firestore_database_id)
-        val db = FirebaseFirestore.getInstance(databaseId)
-        val sessionViewModel: SoulmateSessionViewModel = viewModel(
-            factory = object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    @Suppress("UNCHECKED_CAST")
-                    return SoulmateSessionViewModel(
-                        repository = SoulmateRepository(db),
-                        currentUserId = userId,
-                    ) as T
-                }
-            }
-        )
-
-        OtherProfileImageViewerScreen(
-            targetUserId = targetUserId,
-            observeUserProfile = sessionViewModel::observeUserProfile,
-            onBackClick = { navController.popBackStack() },
-        )
     }
 }

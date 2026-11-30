@@ -159,7 +159,7 @@ service cloud.firestore {
         allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
         allow create, update, delete: if false;
       }
-    }
+
       match /friends/{friendUid} {
         allow get, list: if isSignedIn() && isValidId(userId);
         allow create, update, delete: if isSignedIn() && (request.auth.uid == userId || request.auth.uid == friendUid);

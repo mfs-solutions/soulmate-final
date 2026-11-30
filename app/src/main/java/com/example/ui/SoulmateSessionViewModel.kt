@@ -1014,6 +1014,8 @@ class SoulmateSessionViewModel(
     fun observeUserProfile(targetUserId: String): Flow<UserProfile?> = repository.observeUserProfile(targetUserId)
     fun observeFriendshipStatus(currentUid: String, targetUid: String): Flow<FriendshipStatus> = repository.observeFriendshipStatus(currentUid, targetUid)
     fun observeFriendCount(targetUid: String): Flow<Int> = repository.observeFriendCount(targetUid)
+    fun observeFriends(userId: String): Flow<List<UserProfile>> = repository.observeFriends(userId)
+    fun observeIncomingFriendRequests(userId: String): Flow<List<UserProfile>> = repository.observeIncomingFriendRequests(userId)
 
     fun sendFriendRequest(targetUid: String) {
         viewModelScope.launch {
@@ -1039,11 +1041,26 @@ class SoulmateSessionViewModel(
         }
     }
 
+    fun rejectFriendRequest(senderUid: String) {
+        viewModelScope.launch {
+            repository.rejectFriendRequest(senderUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not reject friend request.")
+            }
+        }
+    }
+
     fun unfriendUser(targetUid: String) {
         viewModelScope.launch {
             repository.unfriendUser(targetUid).onFailure { error ->
                 showErrorBanner(error.localizedMessage ?: "Could not unfriend user.")
             }
+        }
+    }
+
+    fun searchUsers(keyword: String, onResult: (List<UserProfile>) -> Unit) {
+        viewModelScope.launch {
+            val res = repository.searchUsers(keyword)
+            onResult(res.getOrDefault(emptyList()))
         }
     }
 

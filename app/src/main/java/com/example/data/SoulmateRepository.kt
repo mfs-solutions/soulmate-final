@@ -1189,6 +1189,109 @@ class SoulmateRepository(
         Result.failure(e)
     }
 
+    suspend fun rejectFriendRequest(senderUid: String): Result<Unit> = try {
+        val uid = requireUserId()
+        val reqId = "${senderUid}_${uid}"
+        db.collection("friend_requests").document(reqId).delete().await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun searchUsers(keyword: String): Result<List<UserProfile>> = try {
+        val uid = requireUserId()
+        val trimmed = keyword.trim().lowercase(Locale.ROOT)
+        if (trimmed.isEmpty()) {
+            Result.success(emptyList())
+        } else {
+            val snapshot = db.collection("users")
+                .whereEqualTo("profileCompleted", true)
+                .limit(100)
+                .get()
+                .await()
+            val list = snapshot.toObjects(UserProfile::class.java).filter { user ->
+                user.userId.isNotBlank() && user.userId != uid && (
+                    user.name.lowercase(Locale.ROOT).contains(trimmed) ||
+                    user.username.lowercase(Locale.ROOT).contains(trimmed) ||
+                    user.usernameNormalized.contains(trimmed)
+                )
+            }.sortedWith(
+                compareByDescending<UserProfile> {
+                    it.username.equals(trimmed, ignoreCase = true) || it.name.equals(trimmed, ignoreCase = true)
+                }.thenByDescending {
+                    it.username.startsWith(trimmed, ignoreCase = true) || it.name.startsWith(trimmed, ignoreCase = true)
+                }
+            )
+            Result.success(list)
+        }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    fun observeFriends(userId: String): Flow<List<UserProfile>> = callbackFlow {
+        if (userId.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+        val listener = db.collection("users").document(userId).collection("friends")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val friendUids = snapshot.documents.map { it.id }.filter { it.isNotBlank() }
+                if (friendUids.isEmpty()) {
+                    trySend(emptyList())
+                } else {
+                    db.collection("users")
+                        .whereIn(com.google.firebase.firestore.FieldPath.documentId(), friendUids.take(30))
+                        .get()
+                        .addOnSuccessListener { usersSnap ->
+                            val profiles = usersSnap.toObjects(UserProfile::class.java)
+                            trySend(profiles)
+                        }
+                        .addOnFailureListener {
+                            trySend(emptyList())
+                        }
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
+    fun observeIncomingFriendRequests(userId: String): Flow<List<UserProfile>> = callbackFlow {
+        if (userId.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+        val listener = db.collection("friend_requests")
+            .whereEqualTo("receiverUid", userId)
+            .whereEqualTo("status", "pending")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val senderUids = snapshot.documents.mapNotNull { it.getString("senderUid") }.filter { it.isNotBlank() }
+                if (senderUids.isEmpty()) {
+                    trySend(emptyList())
+                } else {
+                    db.collection("users")
+                        .whereIn(com.google.firebase.firestore.FieldPath.documentId(), senderUids.take(30))
+                        .get()
+                        .addOnSuccessListener { usersSnap ->
+                            val profiles = usersSnap.toObjects(UserProfile::class.java)
+                            trySend(profiles)
+                        }
+                        .addOnFailureListener {
+                            trySend(emptyList())
+                        }
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
     private companion object {
         const val FUNCTIONS_REGION = "us-central1"
         val USERNAME_LOWER_REGEX = Regex("^[a-z0-9_]{5,40}$")
