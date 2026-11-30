@@ -70,7 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.data.FriendshipStatus
+import com.example.data.FollowStatus
 import com.example.data.UserProfile
 import com.example.ui.theme.CoralRose
 import com.example.ui.theme.HairlineDivider
@@ -89,17 +89,17 @@ fun OtherUserProfileScreen(
     onReportUser: (String, String, String) -> Unit,
     onBlockUser: (String) -> Unit,
     observeUserProfile: (String) -> Flow<UserProfile?>,
-    observeFriendshipStatus: (String, String) -> Flow<FriendshipStatus>,
-    observeFriendCount: (String) -> Flow<Int>,
-    onSendFriendRequest: (String) -> Unit,
-    onCancelFriendRequest: (String) -> Unit,
-    onAcceptFriendRequest: (String) -> Unit,
-    onUnfriendUser: (String) -> Unit,
+    observeFollowStatus: (String, String) -> Flow<FollowStatus>,
+    observeFollowersCount: (String) -> Flow<Int>,
+    observeFollowingCount: (String) -> Flow<Int>,
+    onFollowUser: (String) -> Unit,
+    onUnfollowUser: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val targetProfile by observeUserProfile(targetUserId).collectAsState(initial = null)
-    val friendshipStatus by observeFriendshipStatus(currentUser.userId, targetUserId).collectAsState(initial = FriendshipStatus.NONE)
-    val friendCount by observeFriendCount(targetUserId).collectAsState(initial = 0)
+    val followStatus by observeFollowStatus(currentUser.userId, targetUserId).collectAsState(initial = FollowStatus.NONE)
+    val followersCount by observeFollowersCount(targetUserId).collectAsState(initial = 0)
+    val followingCount by observeFollowingCount(targetUserId).collectAsState(initial = 0)
 
     var isActionInProgress by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -308,10 +308,10 @@ fun OtherUserProfileScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "$friendCount friends",
+                    text = "$followersCount followers",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = HotPinkAccent,
-                    modifier = Modifier.testTag("other_profile_friend_count"),
+                    modifier = Modifier.testTag("other_profile_followers_count"),
                 )
             }
 
@@ -360,72 +360,18 @@ fun OtherUserProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                when (friendshipStatus) {
-                    FriendshipStatus.FRIENDS -> {
+                when (followStatus) {
+                    FollowStatus.FOLLOWING -> {
                         Button(
                             onClick = {
                                 isActionInProgress = true
-                                onUnfriendUser(targetUserId)
+                                onUnfollowUser(targetUserId)
                                 isActionInProgress = false
                             },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(50.dp)
-                                .testTag("unfriend_button"),
-                            shape = RoundedCornerShape(25.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF24242F),
-                                contentColor = CoralRose,
-                            ),
-                            border = BorderStroke(1.dp, CoralRose),
-                        ) {
-                            if (isActionInProgress) {
-                                CircularProgressIndicator(color = CoralRose, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(Icons.Rounded.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Unfriend", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    FriendshipStatus.REQUEST_SENT -> {
-                        Button(
-                            onClick = {
-                                isActionInProgress = true
-                                onCancelFriendRequest(targetUserId)
-                                isActionInProgress = false
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .testTag("cancel_request_button"),
-                            shape = RoundedCornerShape(25.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF24242F),
-                                contentColor = Color.White,
-                            ),
-                            border = BorderStroke(1.dp, Color(0xFF383848)),
-                        ) {
-                            if (isActionInProgress) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Cancel Request", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    FriendshipStatus.REQUEST_RECEIVED -> {
-                        Button(
-                            onClick = {
-                                isActionInProgress = true
-                                onAcceptFriendRequest(targetUserId)
-                                isActionInProgress = false
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                                .testTag("accept_request_button"),
+                                .testTag("unfollow_button"),
                             shape = RoundedCornerShape(25.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = HotPinkAccent,
@@ -437,21 +383,21 @@ fun OtherUserProfileScreen(
                             } else {
                                 Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Accept", fontWeight = FontWeight.Bold)
+                                Text("Following", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    FriendshipStatus.NONE -> {
+                    FollowStatus.NONE -> {
                         Button(
                             onClick = {
                                 isActionInProgress = true
-                                onSendFriendRequest(targetUserId)
+                                onFollowUser(targetUserId)
                                 isActionInProgress = false
                             },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(50.dp)
-                                .testTag("add_friend_button"),
+                                .testTag("follow_button"),
                             shape = RoundedCornerShape(25.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = HotPinkAccent,
@@ -463,7 +409,7 @@ fun OtherUserProfileScreen(
                             } else {
                                 Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Add Friend", fontWeight = FontWeight.Bold)
+                                Text("Follow", fontWeight = FontWeight.Bold)
                             }
                         }
                     }

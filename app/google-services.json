@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "249793527056",
+    "project_id": "soulmate-9de56",
+    "storage_bucket": "soulmate-9de56.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:249793527056:android:c499ceea4484e1004ab995",
+        "android_client_info": {
+          "package_name": "com.metricfluxsolutions.soulmate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCo3MUgKwn1iBBlTdvB_mfXp5eCE-En71c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

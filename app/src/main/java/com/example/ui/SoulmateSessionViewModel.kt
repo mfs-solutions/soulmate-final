@@ -1,7 +1,7 @@
 package com.example.ui
 
 import kotlinx.coroutines.flow.Flow
-import com.example.data.FriendshipStatus
+import com.example.data.FollowStatus
 
 import android.content.Context
 import android.net.Uri
@@ -1012,47 +1012,24 @@ class SoulmateSessionViewModel(
     }
 
     fun observeUserProfile(targetUserId: String): Flow<UserProfile?> = repository.observeUserProfile(targetUserId)
-    fun observeFriendshipStatus(currentUid: String, targetUid: String): Flow<FriendshipStatus> = repository.observeFriendshipStatus(currentUid, targetUid)
-    fun observeFriendCount(targetUid: String): Flow<Int> = repository.observeFriendCount(targetUid)
-    fun observeFriends(userId: String): Flow<List<UserProfile>> = repository.observeFriends(userId)
-    fun observeIncomingFriendRequests(userId: String): Flow<List<UserProfile>> = repository.observeIncomingFriendRequests(userId)
+    fun observeFollowStatus(currentUid: String, targetUid: String): Flow<FollowStatus> = repository.observeFollowStatus(currentUid, targetUid)
+    fun observeFollowersCount(targetUid: String): Flow<Int> = repository.observeFollowersCount(targetUid)
+    fun observeFollowingCount(targetUid: String): Flow<Int> = repository.observeFollowingCount(targetUid)
+    fun observeFollowers(userId: String): Flow<List<UserProfile>> = repository.observeFollowers(userId)
+    fun observeFollowing(userId: String): Flow<List<UserProfile>> = repository.observeFollowing(userId)
 
-    fun sendFriendRequest(targetUid: String) {
+    fun followUser(targetUid: String) {
         viewModelScope.launch {
-            repository.sendFriendRequest(targetUid).onFailure { error ->
-                showErrorBanner(error.localizedMessage ?: "Could not send friend request.")
+            repository.followUser(targetUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not follow user.")
             }
         }
     }
 
-    fun cancelFriendRequest(targetUid: String) {
+    fun unfollowUser(targetUid: String) {
         viewModelScope.launch {
-            repository.cancelFriendRequest(targetUid).onFailure { error ->
-                showErrorBanner(error.localizedMessage ?: "Could not cancel friend request.")
-            }
-        }
-    }
-
-    fun acceptFriendRequest(senderUid: String) {
-        viewModelScope.launch {
-            repository.acceptFriendRequest(senderUid).onFailure { error ->
-                showErrorBanner(error.localizedMessage ?: "Could not accept friend request.")
-            }
-        }
-    }
-
-    fun rejectFriendRequest(senderUid: String) {
-        viewModelScope.launch {
-            repository.rejectFriendRequest(senderUid).onFailure { error ->
-                showErrorBanner(error.localizedMessage ?: "Could not reject friend request.")
-            }
-        }
-    }
-
-    fun unfriendUser(targetUid: String) {
-        viewModelScope.launch {
-            repository.unfriendUser(targetUid).onFailure { error ->
-                showErrorBanner(error.localizedMessage ?: "Could not unfriend user.")
+            repository.unfollowUser(targetUid).onFailure { error ->
+                showErrorBanner(error.localizedMessage ?: "Could not unfollow user.")
             }
         }
     }

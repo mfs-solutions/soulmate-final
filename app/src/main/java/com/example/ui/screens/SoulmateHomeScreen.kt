@@ -144,10 +144,9 @@ fun SoulmateHomeScreen(
     onSignOutClick: () -> Unit,
     onViewUserProfile: (String) -> Unit = {},
     onSearchUsersClick: () -> Unit = {},
-    observeFriends: (String) -> Flow<List<UserProfile>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
-    observeIncomingFriendRequests: (String) -> Flow<List<UserProfile>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
-    onAcceptFriendRequest: (String) -> Unit = {},
-    onRejectFriendRequest: (String) -> Unit = {},
+    observeFollowers: (String) -> Flow<List<UserProfile>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
+    observeFollowersCount: (String) -> Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
+    observeFollowingCount: (String) -> Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
     modifier: Modifier = Modifier,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(DashboardTab.CHAT) }
@@ -300,10 +299,9 @@ fun SoulmateHomeScreen(
                         onSignOutClick = onSignOutClick,
                         onViewUserProfile = onViewUserProfile,
                         onSearchUsersClick = onSearchUsersClick,
-                        observeFriends = observeFriends,
-                        observeIncomingFriendRequests = observeIncomingFriendRequests,
-                        onAcceptFriendRequest = onAcceptFriendRequest,
-                        onRejectFriendRequest = onRejectFriendRequest,
+                        observeFollowers = observeFollowers,
+                        observeFollowersCount = observeFollowersCount,
+                        observeFollowingCount = observeFollowingCount,
                     )
                 }
 
@@ -492,10 +490,9 @@ fun SoulmateHomeScreen(
                             onSignOutClick = onSignOutClick,
                             onViewUserProfile = onViewUserProfile,
                             onSearchUsersClick = onSearchUsersClick,
-                            observeFriends = observeFriends,
-                            observeIncomingFriendRequests = observeIncomingFriendRequests,
-                            onAcceptFriendRequest = onAcceptFriendRequest,
-                            onRejectFriendRequest = onRejectFriendRequest,
+                            observeFollowers = observeFollowers,
+                            observeFollowersCount = observeFollowersCount,
+                            observeFollowingCount = observeFollowingCount,
                         )
                     }
                 }
@@ -623,14 +620,13 @@ private fun DashboardTabHost(
             )
         }
         DashboardTab.FRIENDS -> {
-            FriendsTabContent(
+            FollowersTabContent(
                 currentUserId = profile.userId,
-                observeFriends = observeFriends,
-                observeIncomingFriendRequests = observeIncomingFriendRequests,
-                onAcceptFriendRequest = onAcceptFriendRequest,
-                onRejectFriendRequest = onRejectFriendRequest,
+                observeFollowers = observeFollowers,
+                observeFollowersCount = observeFollowersCount,
+                observeFollowingCount = observeFollowingCount,
                 onViewProfile = onViewUserProfile,
-                onFindFriendClick = onSearchUsersClick,
+                onFindFollowersClick = onSearchUsersClick,
                 onBackClick = { onSwitchTab(DashboardTab.CHAT) },
             )
         }

@@ -427,12 +427,11 @@ fun SoulmateAppRoot() {
                     sessionViewModel.toggleBlockUser(targetUid, "", false)
                 },
                 observeUserProfile = sessionViewModel::observeUserProfile,
-                observeFriendshipStatus = sessionViewModel::observeFriendshipStatus,
-                observeFriendCount = sessionViewModel::observeFriendCount,
-                onSendFriendRequest = sessionViewModel::sendFriendRequest,
-                onCancelFriendRequest = sessionViewModel::cancelFriendRequest,
-                onAcceptFriendRequest = sessionViewModel::acceptFriendRequest,
-                onUnfriendUser = sessionViewModel::unfriendUser,
+                observeFollowStatus = sessionViewModel::observeFollowStatus,
+                observeFollowersCount = sessionViewModel::observeFollowersCount,
+                observeFollowingCount = sessionViewModel::observeFollowingCount,
+                onFollowUser = sessionViewModel::followUser,
+                onUnfollowUser = sessionViewModel::unfollowUser,
             )
         }
 
@@ -490,9 +489,9 @@ fun SoulmateAppRoot() {
                     navController.navigate("other_profile/$targetUid")
                 },
                 onSearchUsers = sessionViewModel::searchUsers,
-                observeFriendshipStatus = sessionViewModel::observeFriendshipStatus,
-                onSendFriendRequest = sessionViewModel::sendFriendRequest,
-                onCancelFriendRequest = sessionViewModel::cancelFriendRequest,
+                observeFollowStatus = sessionViewModel::observeFollowStatus,
+                onFollowUser = sessionViewModel::followUser,
+                onUnfollowUser = sessionViewModel::unfollowUser,
             )
         }
     }
@@ -667,10 +666,9 @@ private fun AuthenticatedDashboardSession(
                     onSignOutClick = onSignOutClick,
                     onViewUserProfile = onViewUserProfile,
                     onSearchUsersClick = onSearchUsersClick,
-                    observeFriends = sessionViewModel::observeFriends,
-                    observeIncomingFriendRequests = sessionViewModel::observeIncomingFriendRequests,
-                    onAcceptFriendRequest = sessionViewModel::acceptFriendRequest,
-                    onRejectFriendRequest = sessionViewModel::rejectFriendRequest,
+                    observeFollowers = sessionViewModel::observeFollowers,
+                    observeFollowersCount = sessionViewModel::observeFollowersCount,
+                    observeFollowingCount = sessionViewModel::observeFollowingCount,
                 )
             }
         }

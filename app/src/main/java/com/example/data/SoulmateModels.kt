@@ -39,11 +39,9 @@ enum class MessageDeliveryStatus {
     READ,
 }
 
-enum class FriendshipStatus {
+enum class FollowStatus {
     NONE,
-    REQUEST_SENT,
-    REQUEST_RECEIVED,
-    FRIENDS,
+    FOLLOWING,
 }
 
 @Keep
@@ -61,7 +59,8 @@ data class UserProfile(
     val dateOfBirth: String = "",
     val bio: String? = null,
     val photoUrl: String? = null,
-    val friendCount: Int = 0,
+    val followersCount: Int = 0,
+    val followingCount: Int = 0,
     @ServerTimestamp val lastLoginAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null,

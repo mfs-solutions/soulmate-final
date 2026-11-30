@@ -58,7 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.data.FriendshipStatus
+import com.example.data.FollowStatus
 import com.example.data.UserProfile
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.HotPinkAccent
@@ -75,9 +75,9 @@ fun UserSearchScreen(
     onBackClick: () -> Unit,
     onViewProfile: (String) -> Unit,
     onSearchUsers: (String, (List<UserProfile>) -> Unit) -> Unit,
-    observeFriendshipStatus: (String, String) -> Flow<FriendshipStatus>,
-    onSendFriendRequest: (String) -> Unit,
-    onCancelFriendRequest: (String) -> Unit,
+    observeFollowStatus: (String, String) -> Flow<FollowStatus>,
+    onFollowUser: (String) -> Unit,
+    onUnfollowUser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -255,27 +255,27 @@ fun UserSearchScreen(
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
                 items(visibleItems, key = { it.userId }) { user ->
-                    val status by observeFriendshipStatus(currentUserId, user.userId)
-                        .collectAsState(initial = FriendshipStatus.NONE)
+                    val status by observeFollowStatus(currentUserId, user.userId)
+                        .collectAsState(initial = FollowStatus.NONE)
                     val isLoading = loadingActionUserIds.contains(user.userId)
 
                     UserSearchResultRow(
                         user = user,
-                        friendshipStatus = status,
+                        followStatus = status,
                         isLoadingAction = isLoading,
                         onClick = { onViewProfile(user.userId) },
                         onViewClick = { onViewProfile(user.userId) },
-                        onAddFriendClick = {
+                        onFollowClick = {
                             loadingActionUserIds = loadingActionUserIds + user.userId
-                            onSendFriendRequest(user.userId)
+                            onFollowUser(user.userId)
                             scope.launch {
                                 delay(600L)
                                 loadingActionUserIds = loadingActionUserIds - user.userId
                             }
                         },
-                        onCancelRequestClick = {
+                        onUnfollowClick = {
                             loadingActionUserIds = loadingActionUserIds + user.userId
-                            onCancelFriendRequest(user.userId)
+                            onUnfollowUser(user.userId)
                             scope.launch {
                                 delay(600L)
                                 loadingActionUserIds = loadingActionUserIds - user.userId
@@ -322,12 +322,12 @@ fun UserSearchScreen(
 @Composable
 private fun UserSearchResultRow(
     user: UserProfile,
-    friendshipStatus: FriendshipStatus,
+    followStatus: FollowStatus,
     isLoadingAction: Boolean,
     onClick: () -> Unit,
     onViewClick: () -> Unit,
-    onAddFriendClick: () -> Unit,
-    onCancelRequestClick: () -> Unit,
+    onFollowClick: () -> Unit,
+    onUnfollowClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -388,11 +388,12 @@ private fun UserSearchResultRow(
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        // Action Button: View (if friends), Cancel (if requested), Add Friend (if not friends)
-        when (friendshipStatus) {
-            FriendshipStatus.FRIENDS -> {
+        // Action Button: Follow/Following
+        when (followStatus) {
+            FollowStatus.FOLLOWING -> {
                 OutlinedButton(
-                    onClick = onViewClick,
+                    onClick = onUnfollowClick,
+                    enabled = !isLoadingAction,
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.2.dp, HotPinkAccent),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = HotPinkAccent),
@@ -400,58 +401,22 @@ private fun UserSearchResultRow(
                     modifier = Modifier
                         .height(36.dp)
                         .defaultMinSize(minWidth = 92.dp)
-                        .testTag("search_view_btn_${user.userId}"),
-                ) {
-                    Text("View", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            FriendshipStatus.REQUEST_SENT -> {
-                Button(
-                    onClick = onCancelRequestClick,
-                    enabled = !isLoadingAction,
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF22222B),
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF22222B),
-                        disabledContentColor = Color.White,
-                    ),
-                    border = BorderStroke(1.dp, Color(0xFF383848)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .height(36.dp)
-                        .defaultMinSize(minWidth = 92.dp)
-                        .testTag("search_cancel_btn_${user.userId}"),
+                        .testTag("search_following_btn_${user.userId}"),
                 ) {
                     if (isLoadingAction) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = HotPinkAccent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(16.dp),
                         )
                     } else {
-                        Text("Cancel", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Following", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            FriendshipStatus.REQUEST_RECEIVED -> {
-                OutlinedButton(
-                    onClick = onViewClick,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, HotPinkAccent),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = HotPinkAccent),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .height(36.dp)
-                        .defaultMinSize(minWidth = 92.dp)
-                        .testTag("search_review_btn_${user.userId}"),
-                ) {
-                    Text("Review", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            FriendshipStatus.NONE -> {
+            FollowStatus.NONE -> {
                 Button(
-                    onClick = onAddFriendClick,
+                    onClick = onFollowClick,
                     enabled = !isLoadingAction,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -464,7 +429,7 @@ private fun UserSearchResultRow(
                     modifier = Modifier
                         .height(36.dp)
                         .defaultMinSize(minWidth = 92.dp)
-                        .testTag("search_add_friend_btn_${user.userId}"),
+                        .testTag("search_follow_btn_${user.userId}"),
                 ) {
                     if (isLoadingAction) {
                         CircularProgressIndicator(
@@ -473,13 +438,7 @@ private fun UserSearchResultRow(
                             modifier = Modifier.size(16.dp),
                         )
                     } else {
-                        Icon(
-                            Icons.Rounded.PersonAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Add Friend", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Follow", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
