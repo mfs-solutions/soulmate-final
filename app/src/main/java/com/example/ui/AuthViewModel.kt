@@ -689,7 +689,7 @@ class AuthViewModel(
                             forgotVerificationToken = "",
                             otp = "",
                             otpError = null,
-                            otpInlineMessage = "If an account matches, a 6-digit code was sent.",
+                            otpInlineMessage = "We sent a 6-digit verification code to your email.",
                             otpInlineIsError = false,
                             overlay = AuthOverlayState.Hidden,
                         )

@@ -4,13 +4,18 @@ import com.example.data.AuthRepository
 import com.example.data.OtpDispatchResult
 import com.example.data.OtpVerifyResult
 import com.example.data.UserProfile
+import com.example.data.unauthenticatedMessage
+import com.example.ui.AuthNavEvent
 import com.example.ui.AuthOverlayState
 import com.example.ui.AuthViewModel
 import com.example.ui.OtpPurpose
 import com.example.ui.validation.AuthValidators
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -157,10 +162,34 @@ class AuthValidatorsAndViewModelTest {
         assertEquals("", vm.uiState.value.confirmNewPassword)
         assertEquals("", vm.uiState.value.forgotVerificationToken)
     }
+
+    @Test
+    fun `unknown reset account shows error and does not navigate to OTP`() = runTest(testDispatcher) {
+        val vm = AuthViewModel(FakeAuthRepository(forgotFailure = "No users found, try again."))
+        val events = mutableListOf<AuthNavEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.navEvents.toList(events) }
+
+        vm.onForgotIdentifierChange("unknown@example.com")
+        vm.submitForgotPassword()
+        testDispatcher.scheduler.runCurrent()
+
+        val overlay = vm.uiState.value.overlay as AuthOverlayState.Error
+        assertEquals("No users found, try again.", overlay.message)
+        assertTrue(events.isEmpty())
+        assertEquals("", vm.uiState.value.forgotChallengeId)
+    }
+
+    @Test
+    fun `generic unauthenticated message is friendly while credential error is retained`() {
+        assertEquals("We couldn't verify the app. Please try again later.", unauthenticatedMessage("Unauthenticated"))
+        assertEquals("We couldn't verify the app. Please try again later.", unauthenticatedMessage(""))
+        assertEquals("Invalid email/username or password.", unauthenticatedMessage("Invalid email/username or password."))
+    }
 }
 
 private class FakeAuthRepository(
     private val takenUsernames: MutableSet<String> = mutableSetOf(),
+    private val forgotFailure: String? = null,
 ) : AuthRepository {
     override fun currentUid(): String? = null
 
@@ -219,7 +248,8 @@ private class FakeAuthRepository(
     ): Result<String> = Result.success("uid_1")
 
     override suspend fun initiateForgotPassword(identifier: String): Result<OtpDispatchResult> =
-        Result.success(OtpDispatchResult("ch_forgot_1", "al***@example.com", 300, 60))
+        forgotFailure?.let { Result.failure(IllegalStateException(it)) }
+            ?: Result.success(OtpDispatchResult("ch_forgot_1", "al***@example.com", 300, 60))
 
     override suspend fun resetPasswordWithToken(
         verificationToken: String,

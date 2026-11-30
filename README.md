@@ -10,7 +10,7 @@ Firebase project before making operational changes.
 | --- | --- |
 | Android application ID / installed package | `com.metricfluxsolutions.soulmate` |
 | Android code and resource namespace | `com.example` |
-| App version | `1.0`, version code `1` |
+| App version | `1.0`, version code `2` |
 | Minimum / target Android SDK | 24 / 36 |
 | Firebase project | `soulmate-9de56` |
 | Firebase project number | `249793527056` |
@@ -84,6 +84,12 @@ OTP**, not an email verification or sign-in link. Google sign-in and Google
 sign-up are not implemented in the app. Regular login uses an email or
 username and password; it does not require an OTP on each login.
 
+Password reset reports `No users found, try again.` for an unknown email or
+username and does not open the OTP screen. This intentionally reveals whether
+an account exists; the backend retains rate limiting on reset requests.
+App Check failures are shown as an app-verification error rather than as an
+incorrect-credentials message.
+
 The functions use Nodemailer with Resend SMTP, independently of Firebase
 Authentication's own SMTP settings. Configuring SMTP in the Firebase console
 does **not** configure the custom OTP functions. Function settings are:
@@ -153,11 +159,14 @@ The Firestore rules default-deny unmatched paths and deny direct client access
 to OTP, token, rate-limit, and report records. The Storage rules define access
 to `chat_media/{chatId}/{senderId}/{fileName}` and limit uploads to 50 MiB.
 
-Debug builds install the debug App Check provider; release builds attempt to
-install a reCAPTCHA provider using a `recaptcha_site_key` string resource.
-That resource was not found in the checked-in main resources. Configure and
-verify the provider and registered debug tokens for the Firebase app before
-testing enforced callable functions. See
+The release app installs the reCAPTCHA Enterprise App Check provider using the
+public `recaptcha_site_key` in
+[`firebase_applet_config.xml`](app/src/main/res/values/firebase_applet_config.xml).
+The Android key must be registered for this app in Firebase App Check and
+configured for the app's package in reCAPTCHA Enterprise. The provider is
+currently a Firebase preview feature. Callable functions enforce App Check;
+verify attestation and OTP delivery on a real device after changing the key
+or Firebase configuration. Debug variants are disabled. See
 [`AppCheckInitializer.kt`](app/src/main/java/com/example/data/AppCheckInitializer.kt).
 
 ## Build, test, and deploy

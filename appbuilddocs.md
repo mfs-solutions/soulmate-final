@@ -79,3 +79,15 @@ code: other machines or Play Console may have newer releases.
 | Version code | Version name | Built (UTC) | Status |
 | --- | --- | --- | --- |
 | 1 | 1.0 | 2026-11-30 09:21 | Signed APK and AAB built; upload status not verified |
+| 2 | 1.0 | 2026-11-30 10:15 | Local build superseded; upload status not verified |
+| 2 | 1.0 | 2026-11-30 10:21 | Signed APK and AAB rebuilt; upload status not verified; real-device OTP test pending |
+
+Build 2 includes the registered reCAPTCHA App Check site key and clearer
+authentication errors. It uses the build environment and signing certificate
+above. Verify in Play Console that version code `2` has not already been used
+before uploading. Its output-file checksums are:
+
+| Artifact | SHA-256 checksum |
+| --- | --- |
+| APK | `f083c8b142ab77d861489d33caa1252e5eca3a9f461325fa3f6a6fab3b7fb293` |
+| AAB | `91f0034b2405e4ae1a077e7d881829d11982e4a84911d8cec9b086f6359ff858` |

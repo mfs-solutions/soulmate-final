@@ -769,7 +769,7 @@ exports.loginWithIdentifier = onCall(CALL_OPTIONS, async (request) => {
 
 /**
  * Initiate Forgot Password OTP flow for Email or Username.
- * Anti-enumeration: issues a decoy challengeId if account is missing rather than confirming existence.
+ * Reports missing accounts before creating a verification challenge.
  */
 exports.initiateForgotPassword = onCall(CALL_OPTIONS, async (request) => {
   const { db, auth } = getFirebaseServices();
@@ -803,40 +803,19 @@ exports.initiateForgotPassword = onCall(CALL_OPTIONS, async (request) => {
         targetUser = await auth.getUser(uid);
       }
     }
-  } catch (_err) {
-    targetUser = null;
+  } catch (err) {
+    if (err?.code !== "auth/user-not-found") throw err;
+  }
+
+  if (!targetUser) {
+    throw new HttpsError("not-found", "No users found, try again.");
+  }
+  if (!targetUser.email || targetUser.disabled || !targetUser.emailVerified) {
+    throw new HttpsError("failed-precondition", "This account cannot reset its password. Please contact support.");
   }
 
   const challengeId = generateRandomTokenHex(20);
   const nowMs = Date.now();
-
-  if (!targetUser || !targetUser.email || targetUser.disabled || !targetUser.emailVerified) {
-    await db.collection("auth_otp_challenges").doc(challengeId).set({
-      purpose: "FORGOT_PASSWORD",
-      targetEmailNormalized: "",
-      uid: null,
-      attempts: 0,
-      maxAttempts: MAX_OTP_ATTEMPTS,
-      resendCount: 1,
-      resendWindowStartMs: nowMs,
-      lastSentAtMs: nowMs,
-      expiresAtMs: nowMs + OTP_EXPIRY_MS,
-      expiresAt: Timestamp.fromMillis(nowMs + OTP_EXPIRY_MS),
-      used: false,
-      invalidated: false,
-      isDecoy: true,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    return {
-      challengeId,
-      maskedDestination: isEmail ? maskEmailAddress(normalizedKey) : "your registered email",
-      expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
-      cooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
-    };
-  }
-
   const targetEmail = normalizeEmail(targetUser.email);
   const priorSnaps = await db
     .collection("auth_otp_challenges")

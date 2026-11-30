@@ -15,6 +15,13 @@ import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
+internal fun unauthenticatedMessage(rawMessage: String): String =
+    if (rawMessage.isBlank() || rawMessage.equals("unauthenticated", ignoreCase = true)) {
+        "We couldn't verify the app. Please try again later."
+    } else {
+        rawMessage
+    }
+
 data class OtpDispatchResult(
     val challengeId: String,
     val maskedTarget: String,
@@ -305,10 +312,12 @@ class FirebaseAuthRepository(
                         rawMessage.ifBlank { "Too many attempts. Please wait and try again." }
                     FirebaseFunctionsException.Code.INVALID_ARGUMENT,
                     FirebaseFunctionsException.Code.ALREADY_EXISTS,
-                    FirebaseFunctionsException.Code.UNAUTHENTICATED,
+                    FirebaseFunctionsException.Code.NOT_FOUND,
                     FirebaseFunctionsException.Code.PERMISSION_DENIED,
                     FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
                         rawMessage.ifBlank { "Unable to complete request. Please check your details." }
+                    FirebaseFunctionsException.Code.UNAUTHENTICATED ->
+                        unauthenticatedMessage(rawMessage)
                     else -> {
                         if (error.cause is IOException) {
                             "Network connection failed. Please check your internet connection."
