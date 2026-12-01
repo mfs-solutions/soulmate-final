@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -82,6 +83,8 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -772,7 +775,7 @@ fun ChatRoomPane(
                             } else {
                                 LazyColumn(
                                     state = listState,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                    contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 100.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
@@ -984,9 +987,9 @@ fun ChatRoomPane(
     }
 
     if (showLocationDialog) {
-        LocationShareDialog(
+        LocationShareScreen(
             isSubmitting = isSubmitting,
-            onDismiss = { showLocationDialog = false },
+            onBack = { showLocationDialog = false },
             onSendLocation = { lat, lng, addr, isLive, durationMins ->
                 showLocationDialog = false
                 onSendLocation(lat, lng, addr, isLive, durationMins)
@@ -1030,28 +1033,132 @@ fun ChatRoomPane(
         )
     }
 
+    var alsoDeleteForPeer by remember { mutableStateOf(true) }
+    var isClearingHistory by remember { mutableStateOf(false) }
+    var clearedSuccessMessage by remember { mutableStateOf(false) }
+
     if (showClearChatDialog) {
         AlertDialog(
-            onDismissRequest = { showClearChatDialog = false },
+            onDismissRequest = { if (!isClearingHistory) showClearChatDialog = false },
             title = { Text(stringResource(id = R.string.menu_clear_chat)) },
-            text = { Text(stringResource(id = R.string.clear_chat_confirm_body)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(id = R.string.clear_chat_confirm_body))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { alsoDeleteForPeer = !alsoDeleteForPeer }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = alsoDeleteForPeer,
+                            onCheckedChange = { alsoDeleteForPeer = it },
+                            colors = CheckboxDefaults.colors(checkedColor = HotPinkAccent),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Also delete for ${chatRoom.title.ifBlank { "User" }}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White,
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 Button(
                     onClick = {
                         showClearChatDialog = false
-                        onClearChat()
+                        isClearingHistory = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CoralRose),
+                    enabled = !isClearingHistory,
                 ) {
                     Text(stringResource(id = R.string.menu_clear_chat))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearChatDialog = false }) {
+                TextButton(onClick = { showClearChatDialog = false }, enabled = !isClearingHistory) {
                     Text(stringResource(id = R.string.crop_cancel))
                 }
             },
         )
+    }
+
+    if (isClearingHistory) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.75f))
+                .clickable(enabled = false) {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF16161C),
+                border = BorderStroke(1.dp, Color(0xFF2E2E38)),
+                modifier = Modifier.padding(32.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircularProgressIndicator(color = HotPinkAccent)
+                    Text(
+                        text = "clearing history",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = Color.White,
+                    )
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            delay(1200L)
+            onClearChat()
+            isClearingHistory = false
+            clearedSuccessMessage = true
+        }
+    }
+
+    if (clearedSuccessMessage) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 80.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF0F2C1A),
+                border = BorderStroke(1.dp, EmeraldGreen.copy(alpha = 0.5f)),
+                modifier = Modifier.padding(horizontal = 24.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = EmeraldGreen,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = "Chat cleared",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                    )
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            delay(2000L)
+            clearedSuccessMessage = false
+        }
     }
 
     if (showDeleteChatDialog) {
@@ -1881,48 +1988,86 @@ private fun LocationBubbleContent(
 
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isMine) Color.Black.copy(alpha = 0.22f) else Color(0xFF1A1A20),
-        modifier = Modifier.fillMaxWidth(),
+        color = if (isMine) Color(0xFF075E54).copy(alpha = 0.35f) else Color(0xFF1F2C34),
+        modifier = Modifier
+            .widthIn(min = 220.dp, max = 280.dp)
+            .clip(RoundedCornerShape(12.dp)),
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (isLive) Icons.Rounded.ShareLocation else Icons.Rounded.LocationOn,
-                    contentDescription = null,
-                    tint = if (isLive && message.liveLocationActive) OnlineGreen else Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = when {
-                            isLive && message.liveLocationActive -> stringResource(id = R.string.location_live_active)
-                            isLive -> stringResource(id = R.string.location_live_ended)
-                            else -> stringResource(id = R.string.location_current)
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
-                    )
-                    Text(
-                        text = message.locationAddress?.takeIf { it.isNotBlank() } ?: "$latText, $lngText",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        Column {
+            // Map thumbnail preview box matching WhatsApp structure
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .background(Color(0xFF111B21)),
+                contentAlignment = Alignment.Center,
+            ) {
+                // Subtle map grid representation lines
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Box(modifier = Modifier.width(40.dp).height(2.dp).background(Color.White.copy(alpha = 0.15f)))
+                        Box(modifier = Modifier.width(60.dp).height(2.dp).background(Color.White.copy(alpha = 0.15f)))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Box(modifier = Modifier.width(50.dp).height(2.dp).background(Color.White.copy(alpha = 0.15f)))
+                        Box(modifier = Modifier.width(30.dp).height(2.dp).background(Color.White.copy(alpha = 0.15f)))
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = CoralRose,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isLive) Icons.Rounded.ShareLocation else Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-            if (isMine && isLive && message.liveLocationActive) {
-                Spacer(modifier = Modifier.height(6.dp))
-                TextButton(
-                    onClick = onStopLive,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.location_stop_sharing),
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+
+            // Details section
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = when {
+                        isLive && message.liveLocationActive -> stringResource(id = R.string.location_live_active)
+                        isLive -> stringResource(id = R.string.location_live_ended)
+                        else -> stringResource(id = R.string.location_current)
+                    },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+                Text(
+                    text = message.locationAddress?.takeIf { it.isNotBlank() } ?: "$latText, $lngText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isMine && isLive && message.liveLocationActive) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = onStopLive,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.location_stop_sharing),
+                            color = HotPinkAccent,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }

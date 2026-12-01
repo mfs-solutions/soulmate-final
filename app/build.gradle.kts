@@ -32,6 +32,12 @@ android {
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD") ?: localPassword
     }
+    create("debugConfig") {
+      storeFile = file("${rootDir}/debug.keystore")
+      storePassword = "android"
+      keyAlias = "androiddebugkey"
+      keyPassword = "android"
+    }
   }
 
   buildTypes {
@@ -49,6 +55,9 @@ android {
         null
       }
     }
+    debug {
+      signingConfig = signingConfigs.getByName("debugConfig")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -62,12 +71,6 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
-  }
-}
-
-androidComponents {
-  beforeVariants(selector().withBuildType("debug")) {
-    it.enable = false
   }
 }
 

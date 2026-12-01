@@ -688,29 +688,6 @@ private fun ChatTabPane(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        AnimatedVisibility(visible = !actionState.bannerMessage.isNullOrBlank()) {
-            val isErr = actionState.isBannerError
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = (if (isErr) CoralRose else EmeraldGreen).copy(alpha = 0.14f),
-                border = BorderStroke(
-                    1.dp,
-                    (if (isErr) CoralRose else EmeraldGreen).copy(alpha = 0.45f),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clickable { onClearBanner() },
-            ) {
-                Text(
-                    text = actionState.bannerMessage.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isErr) CoralRose else EmeraldGreen,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                )
-            }
-        }
-
         when (chatsState) {
             UiState.Loading -> {
                 Box(
