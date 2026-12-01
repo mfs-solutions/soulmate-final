@@ -1,5 +1,80 @@
 # Soulmate release build record
 
+## Build 4
+
+| Item | Recorded value |
+| --- | --- |
+| Application ID | `com.metricfluxsolutions.soulmate` |
+| Build variant | `release` |
+| Version code | **4** |
+| Version name | `1.2` |
+| Created | 2026-12-01 (signed) |
+| Publication/upload status | **Signed with the real upload key — fixes the v3 username-creation failure** |
+| Source state | Signup error-handling hardening (server + client), see below |
+
+Build 4 fixes the failure found in first real-device testing of Build 3
+(2026-12-01 ~04:19 UTC): email OTP verification passed, but the username step
+showed a raw "Failed, INTERNAL" and a retry said "verification session
+expired".
+
+**Root cause (confirmed in Cloud Logging):** `completeSignup` created the
+Firebase Auth user, reserved the username, wrote the profile and the Personal
+Space chat, and consumed the verification session — then crashed on the very
+last line, `auth.createCustomToken(uid)`, with
+`Permission 'iam.serviceAccounts.signBlob' denied`. Because the crash happened
+AFTER the session was consumed, the retry could only say "session expired".
+The generic gen2-functions cause: the runtime service account
+(`249793527056-compute@developer.gserviceaccount.com`) lacked
+`roles/iam.serviceAccountTokenCreator` on itself; the role was granted on
+2026-12-01 via the IAM API (script `scripts/grant-signblob.sh`).
+
+**Server fixes (functions/index.js, deployed 2026-12-01):**
+
+- `createCustomToken` is wrapped with one retry; on failure the call still
+  succeeds (`customToken: null`, `requiresSignIn: true`) because the account
+  already exists — the client falls back to credential sign-in instead of
+  failing.
+- `completeSignup` pre-check: a retry against an already-consumed SIGNUP
+  session whose token doc has `uid` now returns
+  `failed-precondition` "This signup was already completed. Please sign in
+  with your email and password." instead of the misleading "session expired".
+- `saveSignupDetails` wraps unexpected failures in a clean internal error
+  message.
+
+**Client fixes:**
+
+- `FirebaseAuthRepository.mapAuthException` now maps
+  `INTERNAL`/`UNKNOWN`/`DATA_LOSS` (and bare code strings) to
+  "Something went wrong on our side. Please try again." — raw codes can never
+  reach the UI.
+- `completeSignup` falls back to `signInWithEmailAndPassword` when the server
+  could not mint a custom token, so signup still ends signed-in.
+- The username and details screens route instead of dead-ending: "already
+  created" errors show "Go to Sign In" (email prefilled), expired sessions
+  show "Start Signup Again".
+
+**E2E proof (2026-12-01, against the deployed functions):** with a debug
+App Check JWT and a synthetic `auth_tokens` doc written directly into the
+app's Firestore database
+(`ai-studio-android-soulmate-d6016722-e8ba-4fb7-bb2e-03d4642ca560` — note both
+the app and the functions use this named database, NOT `(default)`):
+saveSignupDetails validated, completeSignup returned a non-null customToken,
+the repeat call returned the "already completed" precondition error, and the
+profile/username/welcome-chat docs were all created. Test data was deleted
+afterwards (script `scripts/e2e-signup-v4.py`).
+
+**Important consequence for Build 3 testers:** signup DID complete server-side
+even though the app showed INTERNAL. The account (uid `9CHce8r60CViYgJx0pM9GMZ5KUy2`,
+username `founder`) exists with email verified — it can be used to sign in
+directly; no re-signup needed.
+
+Version code `4` is the next free code; verify in Play Console before upload.
+
+| Artifact | SHA-256 checksum (signed) |
+| --- | --- |
+| APK | `3ba47fbd9e248f40f9e3caea0f21bba3a41b4515be5464607fff217bd76fab39` |
+| AAB | `ec0e2adead16bf4058bc41ade8096928ab5b04fc13093481548c638ed4b7da4b` |
+
 ## Build 3
 
 | Item | Recorded value |
@@ -169,7 +244,8 @@ code: other machines or Play Console may have newer releases.
 | 2 | 1.0 | 2026-11-30 10:15 | Local build superseded; upload status not verified |
 | 2 | 1.0 | 2026-11-30 10:21 | Signed APK and AAB rebuilt; upload status not verified; real-device OTP test pending |
 | 3 | 1.1 | 2026-11-30 22:29 | Unsigned APK and AAB built (keystore absent); superseded |
-| 3 | 1.1 | 2026-11-30 22:52 | **Signed APK and AAB rebuilt with the real upload key (certificate verified); ready for Play closed testing upload** |
+| 3 | 1.1 | 2026-11-30 22:52 | Signed APK and AAB rebuilt with the real upload key (certificate verified); deployed to closed testing and device-tested |
+| 4 | 1.2 | 2026-12-01 | **Fixes v3 username-creation INTERNAL: signBlob IAM granted to runtime SA, createCustomToken failure made non-fatal, raw error codes removed from UI; server E2E-verified end to end** |
 
 Build 2 includes the registered reCAPTCHA App Check site key and clearer
 authentication errors. It uses the build environment and signing certificate

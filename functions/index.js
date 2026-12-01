@@ -506,22 +506,34 @@ exports.saveSignupDetails = onCall(CALL_OPTIONS, async (request) => {
   if (dobErr) throw new HttpsError("invalid-argument", dobErr);
 
   const nowMs = Date.now();
-  await db.runTransaction(async (tx) => {
-    const { tokenRef } = await loadAndVerifyToken(
-      tx,
-      db,
-      verificationToken,
-      "SIGNUP",
-      pepper,
-      nowMs
-    );
-    tx.update(tokenRef, {
-      gender,
-      dateOfBirth,
-      detailsValidated: true,
-      updatedAt: FieldValue.serverTimestamp(),
+  try {
+    await db.runTransaction(async (tx) => {
+      const { tokenRef } = await loadAndVerifyToken(
+        tx,
+        db,
+        verificationToken,
+        "SIGNUP",
+        pepper,
+        nowMs
+      );
+      tx.update(tokenRef, {
+        gender,
+        dateOfBirth,
+        detailsValidated: true,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     });
-  });
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    console.error("saveSignupDetails unexpected failure", {
+      code: err?.code,
+      message: err?.message,
+    });
+    throw new HttpsError(
+      "internal",
+      "We couldn't save your details right now. Please try again."
+    );
+  }
 
   return { validated: true };
 });
@@ -559,24 +571,44 @@ exports.completeSignup = onCall(CALL_OPTIONS, async (request) => {
 
   const nowMs = Date.now();
 
-  // Pre-check verification token and username availability before provisioning Auth user
-  await db.runTransaction(async (tx) => {
-    const { tokenData } = await loadAndVerifyToken(
-      tx,
-      db,
-      verificationToken,
-      "SIGNUP",
-      pepper,
-      nowMs
-    );
-    if (tokenData.emailNormalized !== email) {
-      throw new HttpsError("permission-denied", "Verified email does not match registration email.");
+  // Pre-check verification token and username availability before provisioning Auth user.
+  // If a previous attempt already consumed the session but completed the account
+  // (e.g. the client lost the response), return an actionable message instead of
+  // the generic "session expired" dead end.
+  try {
+    await db.runTransaction(async (tx) => {
+      const { tokenData } = await loadAndVerifyToken(
+        tx,
+        db,
+        verificationToken,
+        "SIGNUP",
+        pepper,
+        nowMs
+      );
+      if (tokenData.emailNormalized !== email) {
+        throw new HttpsError("permission-denied", "Verified email does not match registration email.");
+      }
+      const existingHandle = await tx.get(db.collection("usernames").doc(usernameNormalized));
+      if (existingHandle.exists) {
+        throw new HttpsError("already-exists", "Username already used. Create another one.");
+      }
+    });
+  } catch (err) {
+    if (err instanceof HttpsError && err.code === "permission-denied") {
+      const tokenId = String(verificationToken || "").split(".")[0] || "";
+      if (tokenId && /^[A-Za-z0-9_-]{6,64}$/.test(tokenId)) {
+        const usedSnap = await db.collection("auth_tokens").doc(tokenId).get();
+        const usedData = usedSnap.exists ? usedSnap.data() : null;
+        if (usedData && usedData.used && usedData.purpose === "SIGNUP" && usedData.uid) {
+          throw new HttpsError(
+            "failed-precondition",
+            "This signup was already completed. Please sign in with your email and password."
+          );
+        }
+      }
     }
-    const existingHandle = await tx.get(db.collection("usernames").doc(usernameNormalized));
-    if (existingHandle.exists) {
-      throw new HttpsError("already-exists", "Username already used. Create another one.");
-    }
-  });
+    throw err;
+  }
 
   let createdAuthUser;
   try {
@@ -667,11 +699,34 @@ exports.completeSignup = onCall(CALL_OPTIONS, async (request) => {
     throw new HttpsError("internal", "Unable to finalize profile setup. Please try again.");
   }
 
-  const customToken = await auth.createCustomToken(uid);
+  // The account is fully created at this point. Minting the custom sign-in token
+  // must never fail the call after the session was consumed — if it does, the
+  // client falls back to normal email/password sign-in.
+  let customToken = null;
+  try {
+    customToken = await auth.createCustomToken(uid);
+  } catch (err) {
+    console.error("createCustomToken failed after successful signup", {
+      uid,
+      code: err?.code,
+      message: err?.message,
+    });
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      customToken = await auth.createCustomToken(uid);
+    } catch (retryErr) {
+      console.error("createCustomToken retry also failed", {
+        uid,
+        code: retryErr?.code,
+        message: retryErr?.message,
+      });
+    }
+  }
   return {
     customToken,
     uid,
     username,
+    requiresSignIn: customToken === null,
   };
 });
 

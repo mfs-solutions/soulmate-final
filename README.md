@@ -10,7 +10,7 @@ Firebase project before making operational changes.
 | --- | --- |
 | Android application ID / installed package | `com.metricfluxsolutions.soulmate` |
 | Android code and resource namespace | `com.example` |
-| App version | `1.1`, version code `3` |
+| App version | `1.2`, version code `4` |
 | Minimum / target Android SDK | 24 / 36 |
 | Firebase project | `soulmate-9de56` |
 | Firebase project number | `249793527056` |
@@ -257,7 +257,12 @@ Developer builds can inject a registered App Check debug token via
   untouched because the repository copy is older than the deployed one). A
   real App Check JWT passed `initiateSignup` and an OTP email dispatched
   successfully. Build 3 (version code 3, version name 1.1) was produced with
-  these fixes; its unsigned artifacts and signing steps are recorded in
+  these fixes and device-tested: email OTP verification passed, but the
+  username step failed with a raw "INTERNAL" because the runtime service
+  account could not sign custom tokens. Build 4 (version code 4, version
+  name 1.2) fixed that (IAM token-creator grant, non-fatal custom-token
+  fallback, friendly error mapping) and the signup flow was verified
+  end to end server-side; both builds are recorded in
   [`appbuilddocs.md`](appbuilddocs.md).
-- These observations do not establish that the Android build, every user flow,
-  Resend delivery, or the currently deployed rules have been verified end to end.
+- These observations do not establish that the currently deployed rules or
+  every user flow have been verified end to end.

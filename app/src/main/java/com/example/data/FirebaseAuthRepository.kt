@@ -164,8 +164,9 @@ class FirebaseAuthRepository(
                 "username" to username.trim(),
             ),
         ) { map ->
+            // The account exists at this point even if the server could not mint a
+            // custom token (IAM/signBlob outage) — treat it as created with a null token.
             val customToken = map["customToken"] as? String
-                ?: throw IllegalStateException("Account created but sign-in token was missing.")
             val uid = map["uid"] as? String
                 ?: throw IllegalStateException("Account created but UID was missing.")
             customToken to uid
@@ -173,7 +174,13 @@ class FirebaseAuthRepository(
 
         val (customToken, uid) = result.getOrElse { return Result.failure(it) }
         return try {
-            auth.signInWithCustomToken(customToken).await()
+            if (!customToken.isNullOrBlank()) {
+                auth.signInWithCustomToken(customToken).await()
+            } else {
+                // Server could not mint a custom token but the account was created —
+                // fall back to normal credential sign-in so the user is never stranded.
+                auth.signInWithEmailAndPassword(email.trim(), password).await()
+            }
             Result.success(uid)
         } catch (e: CancellationException) {
             throw e
@@ -318,11 +325,17 @@ class FirebaseAuthRepository(
                         rawMessage.ifBlank { "Unable to complete request. Please check your details." }
                     FirebaseFunctionsException.Code.UNAUTHENTICATED ->
                         unauthenticatedMessage(rawMessage)
+                    FirebaseFunctionsException.Code.INTERNAL,
+                    FirebaseFunctionsException.Code.UNKNOWN,
+                    FirebaseFunctionsException.Code.DATA_LOSS ->
+                        sanitizeServerMessage(rawMessage)
+                            ?: "Something went wrong on our side. Please try again."
                     else -> {
                         if (error.cause is IOException) {
                             "Network connection failed. Please check your internet connection."
                         } else {
-                            rawMessage.ifBlank { "Service temporarily unavailable. Please try again." }
+                            sanitizeServerMessage(rawMessage)
+                                ?: "Service temporarily unavailable. Please try again."
                         }
                     }
                 }
@@ -334,11 +347,26 @@ class FirebaseAuthRepository(
                 if (error.cause is IOException) {
                     "Network connection failed. Please check your internet connection."
                 } else {
-                    error.localizedMessage?.takeIf { it.isNotBlank() }
+                    sanitizeServerMessage(error.message.orEmpty())
                         ?: "Something went wrong. Please try again."
                 }
             }
         }
+    }
+
+    /**
+     * Servers send human-readable messages; bare gRPC code strings ("INTERNAL",
+     * "UNKNOWN", single words) are transport artifacts and must never reach the UI.
+     */
+    private fun sanitizeServerMessage(raw: String): String? {
+        val t = raw.trim()
+        if (t.isEmpty()) return null
+        if (t.equals("INTERNAL", ignoreCase = true)) return null
+        if (t.equals("UNKNOWN", ignoreCase = true)) return null
+        if (t.startsWith("INTERNAL:") || t.startsWith("UNKNOWN:")) return null
+        // A single token with no spaces is a code, not a message
+        if (!t.contains(' ')) return null
+        return t
     }
 
     companion object {

@@ -475,14 +475,30 @@ class AuthViewModel(
                     _navEvents.tryEmit(AuthNavEvent.ToUsername)
                 },
                 onFailure = { error ->
+                    val message = error.localizedMessage ?: "Please check your details."
+                    val sessionGone = message.contains("session expired", ignoreCase = true) ||
+                        message.contains("session is invalid", ignoreCase = true)
                     _uiState.update {
                         it.copy(
-                            overlay = AuthOverlayState.Error(
-                                title = "Could not save details",
-                                message = error.localizedMessage ?: "Please check your details.",
-                                onRetry = { submitSignupDetails() },
-                                onDismiss = { dismissOverlay() },
-                            ),
+                            overlay = if (sessionGone) {
+                                AuthOverlayState.Error(
+                                    title = "Verification session ended",
+                                    message = "Your verification session is no longer valid. Please start signup again from the beginning.",
+                                    primaryLabel = "Start Signup Again",
+                                    onRetry = {
+                                        dismissOverlay()
+                                        _navEvents.tryEmit(AuthNavEvent.ToSignup)
+                                    },
+                                    onDismiss = { dismissOverlay() },
+                                )
+                            } else {
+                                AuthOverlayState.Error(
+                                    title = "Could not save details",
+                                    message = message,
+                                    onRetry = { submitSignupDetails() },
+                                    onDismiss = { dismissOverlay() },
+                                )
+                            },
                         )
                     }
                 },
@@ -565,17 +581,49 @@ class AuthViewModel(
                 onFailure = { error ->
                     val message = error.localizedMessage ?: "Unable to complete registration."
                     val isTaken = message.contains("Username already used", ignoreCase = true)
+                    val alreadyCreated = message.contains("already completed", ignoreCase = true) ||
+                        message.contains("already exists. Please sign in", ignoreCase = true)
+                    val sessionGone = message.contains("session expired", ignoreCase = true) ||
+                        message.contains("session is invalid", ignoreCase = true)
                     _uiState.update {
                         it.copy(
                             usernameError = if (isTaken) message else it.usernameError,
-                            overlay = AuthOverlayState.Error(
-                                title = if (isTaken) "Username unavailable" else "Registration failed",
-                                message = message,
-                                onRetry = {
-                                    if (isTaken) dismissOverlay() else submitUsernameAndComplete()
-                                },
-                                onDismiss = { dismissOverlay() },
-                            ),
+                            overlay = when {
+                                alreadyCreated -> AuthOverlayState.Error(
+                                    title = "Account already created",
+                                    message = "Your signup was completed earlier. Please sign in with your email and password.",
+                                    primaryLabel = "Go to Sign In",
+                                    onRetry = {
+                                        dismissOverlay()
+                                        _uiState.update { s ->
+                                            s.copy(
+                                                loginIdentifier = s.email.trim(),
+                                                loginPassword = "",
+                                            )
+                                        }
+                                        _navEvents.tryEmit(AuthNavEvent.ToLogin)
+                                    },
+                                    onDismiss = { dismissOverlay() },
+                                )
+                                sessionGone -> AuthOverlayState.Error(
+                                    title = "Verification session ended",
+                                    message = "Your verification session is no longer valid. Please start signup again from the beginning.",
+                                    primaryLabel = "Start Signup Again",
+                                    onRetry = {
+                                        dismissOverlay()
+                                        _navEvents.tryEmit(AuthNavEvent.ToSignup)
+                                    },
+                                    onDismiss = { dismissOverlay() },
+                                )
+                                else -> AuthOverlayState.Error(
+                                    title = if (isTaken) "Username unavailable" else "Registration failed",
+                                    message = message,
+                                    onRetry = {
+                                        if (isTaken) dismissOverlay() else submitUsernameAndComplete()
+                                    },
+                                    onDismiss = { dismissOverlay() },
+                                )
+                            },
                         )
                     }
                 },
