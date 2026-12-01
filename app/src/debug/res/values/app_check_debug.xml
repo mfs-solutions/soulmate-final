@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    App Check debug token for DEBUG builds only (this file lives in the debug
+    source set, so release builds never contain it). The same value must stay
+    registered in the Firebase console:
+    Security > App Check > Apps > (Android app) > Manage debug tokens
+    ("soulmate-debug-builds"). Rotate both together if it ever leaks.
+-->
+<resources>
+    <string name="appcheck_debug_token" translatable="false">2b5883b1-2f7a-4a13-be6e-2638130676b2</string>
+</resources>

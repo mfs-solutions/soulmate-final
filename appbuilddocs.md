@@ -1,5 +1,92 @@
 # Soulmate release build record
 
+## Build 3
+
+| Item | Recorded value |
+| --- | --- |
+| Application ID | `com.metricfluxsolutions.soulmate` |
+| Build variant | `release` |
+| Version code | **3** |
+| Version name | `1.1` |
+| APK created | 2026-11-30 22:52 UTC (signed) |
+| AAB created | 2026-11-30 22:52 UTC (signed) |
+| Timestamp source | Local output-file modification times |
+| Publication/upload status | **Signed with the real upload key — ready for Play closed testing upload** |
+| Source state | Working tree with the auth fixes described below |
+
+Build 3 contains the complete signup/login auth fix. Both artifacts were
+produced by the same source state.
+
+**Auth fixes included in Build 3 (all verified server-side before packaging):**
+
+- `SMTP_USER` secret was stored as `resend\n` (trailing newline) and failed
+  Resend SMTP auth (`EAUTH`). Fixed and redeployed; SMTP `verify()` passes.
+- `IDENTITY_TOOLKIT_API_KEY` and `OTP_HMAC_SECRET` had the same trailing
+  newline; both normalized and the seven auth functions redeployed with the
+  new secret versions. Use `printf 'value' | firebase functions:secrets:set`,
+  never `echo`, to avoid re-introducing this.
+- The reCAPTCHA Enterprise API (`recaptchaenterprise.googleapis.com`) was
+  **disabled** for the project and **no reCAPTCHA key existed** — the site key
+  baked into previous builds (`6LfkiDku…`) was not owned by this project, so
+  release builds could never complete App Check attestation. The API is now
+  enabled and a project-owned Android key was created:
+  `6LcYlTouAAAAAO43JjRCp-Awr96-IA3rY43uZyWv`
+  (display name `soulmate-android-appcheck`, package-restricted to
+  `com.metricfluxsolutions.soulmate`). Firebase App Check
+  `recaptchaEnterpriseConfig.siteKey` and
+  `app/src/main/res/values/firebase_applet_config.xml` both point to it.
+- End-to-end proof on 2026-11-30 22:00 UTC: a real App Check JWT passed
+  `initiateSignup`, the OTP challenge was created, and the email dispatched
+  without SMTP errors (App Check `app: VALID` in Cloud Logging).
+- A debug-token fallback was added for developer builds
+  (`app/src/debug/res/values/app_check_debug.xml` + `AppCheckInitializer.kt`);
+  it is inert in release builds because debug variants are disabled.
+
+**Signing:** an initial build at 22:29 UTC was unsigned because the keystore
+was absent on that build machine, and `app/build.gradle.kts` falls back to
+unsigned release outputs when `signing/soulmate-release.jks` is absent. The
+keystore and its password file were then restored into `signing/` (they are
+Git-ignored; keep backups outside Git), and the build was repeated at
+22:52 UTC with the same source state. `apksigner verify --print-certs` on the
+APK and `jarsigner -verify` on the AAB both report the upload certificate
+matching the one recorded under Build 1:
+
+- Certificate SHA-256:
+  `93:7B:32:91:C3:02:69:E7:97:65:F5:D1:AB:F0:6C:FE:82:E1:DF:30:8E:50:44:B0:5B:72:55:25:E1:9D:53:8B`
+- Key alias: `upload` (PKCS12 keystore)
+- The uploaded `google-services (2).json` checked at build time was
+  byte-identical to `app/google-services.json`, so no configuration swap was
+  needed.
+
+On any machine that has the keystore, a plain
+`gradle :app:assembleRelease :app:bundleRelease` signs automatically. If you
+must sign unsigned outputs manually instead:
+
+```sh
+# APK (zipalign must run before apksigner)
+zipalign -f -p 4 app-release-unsigned.apk soulmate-aligned.apk
+apksigner sign --ks signing/soulmate-release.jks --ks-key-alias upload \
+  --ks-pass pass:"$(cat signing/keystore-password.txt)" \
+  --key-pass pass:"$(cat signing/keystore-password.txt)" \
+  --out soulmate-v3-release.apk soulmate-aligned.apk
+
+# AAB
+jarsigner -keystore signing/soulmate-release.jks -storepass "$(cat signing/keystore-password.txt)" \
+  -keypass "$(cat signing/keystore-password.txt)" -signedjar soulmate-v3-release.aab app-release.aab upload
+```
+
+Version code `3` was chosen because code `2` is already used by the closed
+testing release; verify in Play Console that `3` is unused before uploading.
+
+| Artifact | SHA-256 checksum (signed) |
+| --- | --- |
+| APK | `e1561924d2c1de9a46a6cf1b52ba7ce43558baba029e839d18862d9e4ce6354c` |
+| AAB | `ee52b7acc60ec8bc91eb60293a8017d280dee0de4abf8d6b57ba8dd73f674325` |
+
+For reference, the superseded unsigned outputs were
+`cf9e201d…a01d2` (APK) and `93542a52…7abc` (AAB); they were replaced by the
+signed artifacts above and should not be uploaded.
+
 ## Build 1
 
 | Item | Recorded value |
@@ -81,6 +168,8 @@ code: other machines or Play Console may have newer releases.
 | 1 | 1.0 | 2026-11-30 09:21 | Signed APK and AAB built; upload status not verified |
 | 2 | 1.0 | 2026-11-30 10:15 | Local build superseded; upload status not verified |
 | 2 | 1.0 | 2026-11-30 10:21 | Signed APK and AAB rebuilt; upload status not verified; real-device OTP test pending |
+| 3 | 1.1 | 2026-11-30 22:29 | Unsigned APK and AAB built (keystore absent); superseded |
+| 3 | 1.1 | 2026-11-30 22:52 | **Signed APK and AAB rebuilt with the real upload key (certificate verified); ready for Play closed testing upload** |
 
 Build 2 includes the registered reCAPTCHA App Check site key and clearer
 authentication errors. It uses the build environment and signing certificate

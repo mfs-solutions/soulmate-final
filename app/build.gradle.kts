@@ -16,8 +16,8 @@ android {
     applicationId = "com.metricfluxsolutions.soulmate"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.0"
+    versionCode = 3
+    versionName = "1.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -39,7 +39,15 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      // Sign with the local upload key only when the keystore exists on this machine
+      // (it is Git-ignored). Otherwise the release outputs stay unsigned and must be
+      // signed manually with the real upload key before any Play upload.
+      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/signing/soulmate-release.jks"
+      signingConfig = if (rootProject.file(keystorePath).isFile) {
+        signingConfigs.getByName("release")
+      } else {
+        null
+      }
     }
   }
   compileOptions {

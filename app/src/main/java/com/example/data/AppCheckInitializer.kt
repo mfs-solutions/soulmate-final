@@ -23,7 +23,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
 
         if (BuildConfig.DEBUG) {
+            // Priority: explicit intent extra (adb override) > fixed token from the
+            // debug source set (registered in the Firebase console) > SDK-generated
+            // token (unregistered, will fail server verification).
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
+                ?: readDebugTokenResource(context)
             if (!debugToken.isNullOrEmpty()) {
                 val persistenceKey = FirebaseApp.getInstance().persistenceKey
                 val prefs = context.getSharedPreferences(
@@ -52,5 +56,25 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
     } catch (e: Exception) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
+    }
+}
+
+/**
+ * Reads the fixed App Check debug token shipped in the debug source set
+ * (app/src/debug/res/values/app_check_debug.xml). Returns null in release
+ * builds, where that resource does not exist.
+ */
+private fun readDebugTokenResource(context: Context): String? {
+    val resId = context.resources.getIdentifier(
+        "appcheck_debug_token",
+        "string",
+        context.packageName,
+    )
+    if (resId == 0) return null
+    return try {
+        context.getString(resId).trim().takeIf { it.isNotEmpty() }
+    } catch (e: Exception) {
+        Log.w(TAG, "Failed to read appcheck_debug_token resource", e)
+        null
     }
 }

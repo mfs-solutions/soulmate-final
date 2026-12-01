@@ -10,7 +10,7 @@ Firebase project before making operational changes.
 | --- | --- |
 | Android application ID / installed package | `com.metricfluxsolutions.soulmate` |
 | Android code and resource namespace | `com.example` |
-| App version | `1.0`, version code `2` |
+| App version | `1.1`, version code `3` |
 | Minimum / target Android SDK | 24 / 36 |
 | Firebase project | `soulmate-9de56` |
 | Firebase project number | `249793527056` |
@@ -121,6 +121,14 @@ firebase functions:secrets:set SMTP_USER --project soulmate-9de56
 firebase functions:secrets:set SMTP_PASS --project soulmate-9de56
 ```
 
+Pipe the values with `printf 'value' |`, never with `echo`: the CLI stores
+what stdin gives it, and on 30 November 2026 all four secrets had been stored
+with a trailing newline, which made Resend SMTP authentication fail with
+`EAUTH` and would have broken the Identity Toolkit login call. The affected
+functions must be redeployed after changing a secret so the new version is
+bound. Changing the OTP HMAC secret invalidates outstanding OTPs and
+verification tokens.
+
 Set the non-secret parameters in the ignored
 `functions/.env.soulmate-9de56` file, using the example as a reference. That
 project-specific file is local and is not included in the repository; it must
@@ -162,11 +170,17 @@ to `chat_media/{chatId}/{senderId}/{fileName}` and limit uploads to 50 MiB.
 The release app installs the reCAPTCHA Enterprise App Check provider using the
 public `recaptcha_site_key` in
 [`firebase_applet_config.xml`](app/src/main/res/values/firebase_applet_config.xml).
-The Android key must be registered for this app in Firebase App Check and
-configured for the app's package in reCAPTCHA Enterprise. The provider is
-currently a Firebase preview feature. Callable functions enforce App Check;
-verify attestation and OTP delivery on a real device after changing the key
-or Firebase configuration. Debug variants are disabled. See
+As of 30 November 2026 the `recaptchaenterprise.googleapis.com` API is enabled
+for the project and the site key is a project-owned Android key
+(`6LcYlTouAAAAAO43JjRCp-Awr96-IA3rY43uZyWv`, display name
+`soulmate-android-appcheck`, restricted to this app's package), registered in
+Firebase App Check's `recaptchaEnterpriseConfig`. The previous site key
+(`6LfkiDku…`) was not owned by this project and could never pass attestation.
+The provider is currently a Firebase preview feature. Callable functions
+enforce App Check; verify attestation and OTP delivery on a real device after
+changing the key or Firebase configuration. Debug variants are disabled.
+Developer builds can inject a registered App Check debug token via
+`app/src/debug/res/values/app_check_debug.xml` (inert in release builds). See
 [`AppCheckInitializer.kt`](app/src/main/java/com/example/data/AppCheckInitializer.kt).
 
 ## Build, test, and deploy
@@ -176,7 +190,11 @@ or Firebase configuration. Debug variants are disabled. See
   `signing/keystore-password.txt` for both the store and key. Keep both files
   backed up securely; they are not included in Git. For other environments,
   `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` override these local
-  settings.
+  settings. When the keystore file is absent the release build still succeeds
+  but produces **unsigned** outputs (`app-release-unsigned.apk` /
+  `app-release.aab`) that must be signed with the real upload key before any
+  Play upload; see [`appbuilddocs.md`](appbuilddocs.md) for the exact
+  zipalign/apksigner/jarsigner commands.
 - Open the root project in Android Studio with the Android SDK and Java
   toolchain required by the configured Android Gradle plugin. The project
   declares Gradle 9.3.1 in
@@ -229,5 +247,17 @@ or Firebase configuration. Debug variants are disabled. See
 - On 30 November 2026, the signed release APK and AAB were built and their
   signatures verified against the `upload` keystore. This confirms packaging
   and signing, not end-to-end application behavior.
+- On 30 November 2026 (evening), the signup OTP failure was diagnosed and
+  fixed end to end: trailing newlines in the `SMTP_USER`,
+  `IDENTITY_TOOLKIT_API_KEY`, and `OTP_HMAC_SECRET` secrets were removed, the
+  reCAPTCHA Enterprise API was enabled, a project-owned Android reCAPTCHA key
+  was created and wired into App Check and the app, and seven auth functions
+  were redeployed with the corrected secret versions (the deployed
+  `initiateForgotPassword` with its anti-enumeration decoy was left
+  untouched because the repository copy is older than the deployed one). A
+  real App Check JWT passed `initiateSignup` and an OTP email dispatched
+  successfully. Build 3 (version code 3, version name 1.1) was produced with
+  these fixes; its unsigned artifacts and signing steps are recorded in
+  [`appbuilddocs.md`](appbuilddocs.md).
 - These observations do not establish that the Android build, every user flow,
   Resend delivery, or the currently deployed rules have been verified end to end.
